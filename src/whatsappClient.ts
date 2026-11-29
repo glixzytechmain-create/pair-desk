@@ -1,7 +1,9 @@
 import makeWASocket, {
   Browsers,
   DisconnectReason,
+  extractMessageContent,
   fetchLatestBaileysVersion,
+  makeCacheableSignalKeyStore,
   useMultiFileAuthState,
   WASocket
 } from '@whiskeysockets/baileys';
@@ -14,6 +16,22 @@ import fs from 'fs';
 import { aiEngine } from './aiEngine';
 import { knowledgeManager } from './knowledge';
 import { WhatsAppConnectionState } from './types';
+
+class SimpleCacheStore {
+  private cache = new Map<string, any>();
+  get<T>(key: string): T | undefined {
+    return this.cache.get(key);
+  }
+  set<T>(key: string, value: T): void {
+    this.cache.set(key, value);
+  }
+  del(key: string): void {
+    this.cache.delete(key);
+  }
+  flushAll(): void {
+    this.cache.clear();
+  }
+}
 
 export class WhatsAppClient {
   private sock: WASocket | null = null;
@@ -31,6 +49,7 @@ export class WhatsAppClient {
   private pendingReplies: Map<string, { timeout: NodeJS.Timeout; incomingMessage: string; senderName: string }> = new Map();
   // Keeps track of chats where assistant already greeted
   private greetedChats: Set<string> = new Set();
+  private retryCache = new SimpleCacheStore();
 
   constructor(public readonly userId: string = 'default') {
     const safeUser = (userId || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -67,9 +86,6 @@ export class WhatsAppClient {
       this.connectionState.userPhone = null;
       this.connectionState.userName = null;
       setTimeout(() => this.startConnection(), 500);
-      this.connectionState.userPhone = null;
-      this.connectionState.userName = null;
-      setTimeout(() => this.startConnection(), 500);
     } catch (err) {
       console.error(`[WhatsApp:${this.userId}] Error in clearSession:`, err);
     }
@@ -90,11 +106,15 @@ export class WhatsAppClient {
       }
 
       const { state, saveCreds } = await useMultiFileAuthState(this.authDir);
+      const silentLogger = pino({ level: 'silent' });
 
       this.sock = makeWASocket({
         version,
-        auth: state,
-        logger: pino({ level: 'silent' }),
+        auth: {
+          creds: state.creds,
+          keys: makeCacheableSignalKeyStore(state.keys, silentLogger)
+        },
+        logger: silentLogger,
         printQRInTerminal: false,
         browser: Browsers.macOS('Desktop'),
         syncFullHistory: false,
@@ -102,6 +122,7 @@ export class WhatsAppClient {
         defaultQueryTimeoutMs: 60000,
         connectTimeoutMs: 60000,
         keepAliveIntervalMs: 25000,
+        msgRetryCounterCache: this.retryCache,
         getMessage: async () => undefined
       });
 
@@ -170,6 +191,9 @@ export class WhatsAppClient {
           this.connectionState.lastConnectedAt = new Date().toISOString();
 
           console.log(`[WhatsApp:${this.userId}] Connected as: ${name} (+${phone})`);
+          try {
+            await this.sock?.sendPresenceUpdate('available');
+          } catch (e) {}
         }
       });
 
@@ -194,24 +218,33 @@ export class WhatsAppClient {
           // Case 1: Owner replied personally from phone
           if (m.key.fromMe) {
             if (this.pendingReplies.has(remoteJid)) {
-              console.log(`[Assistant] Owner replied personally to ${remoteJid}! Canceling pending AI reply timer.`);
+              console.log(`[Assistant:${this.userId}] Owner replied personally to ${remoteJid}! Canceling pending AI reply timer.`);
               clearTimeout(this.pendingReplies.get(remoteJid)!.timeout);
               this.pendingReplies.delete(remoteJid);
             }
             continue;
           }
 
+          // Mark message as read/delivered so sender gets blue ticks and WhatsApp servers know the client is active
+          if (this.sock && m.key) {
+            try {
+              await this.sock.readMessages([m.key]);
+            } catch (e) {}
+          }
+
           // Case 2: Incoming message from another contact
+          const content = extractMessageContent(m.message);
           const text =
-            m.message.conversation ||
-            m.message.extendedTextMessage?.text ||
-            m.message.imageMessage?.caption ||
+            content?.conversation ||
+            content?.extendedTextMessage?.text ||
+            content?.imageMessage?.caption ||
+            content?.videoMessage?.caption ||
             '';
 
           if (!text.trim()) continue;
 
           const senderName = m.pushName || 'WhatsApp Contact';
-          console.log(`[WhatsApp] Incoming message from ${senderName} (${remoteJid}): "${text}"`);
+          console.log(`[WhatsApp:${this.userId}] Incoming message from ${senderName} (${remoteJid}): "${text}"`);
 
           const profile = knowledgeManager.getProfile(this.userId);
           if (!profile.autoReplyEnabled) {
@@ -226,10 +259,10 @@ export class WhatsAppClient {
 
           // Determine reply delay based on status:
           // If offline, away, or busy: reply quickly (2 seconds)
-          // If online: wait replyDelaySeconds (default 10s) to give owner time to reply first!
+          // If online: wait replyDelaySeconds (default 4s) to give owner time to reply first!
           const delaySeconds =
             profile.currentStatus === 'online'
-              ? Math.max(5, profile.replyDelaySeconds || 10)
+              ? Math.max(2, profile.replyDelaySeconds || 4)
               : 2;
 
           console.log(

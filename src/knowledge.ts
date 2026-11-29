@@ -13,7 +13,7 @@ const DEFAULT_PROFILE: UserProfile = {
   workDetails: 'Working on product architecture, business operations, client engagements, and tech innovations.',
   currentStatus: 'online',
   statusMessage: 'Currently in flow / focused on deep work. May take a little longer to respond personally.',
-  replyDelaySeconds: 10,
+  replyDelaySeconds: 4,
   passMessageNote: "I'll make sure they see your message as soon as they check in!",
   faqs: [
     {
@@ -34,6 +34,7 @@ const DEFAULT_PROFILE: UserProfile = {
     }
   ],
   geminiApiKey: process.env.GEMINI_API_KEY || '',
+  plan: 'free',
   autoReplyEnabled: true,
   notifyOnRelay: true
 };
