@@ -60,6 +60,19 @@ export function createServer() {
     res.json({ success: true, profile: updated });
   });
 
+  // AI Knowledge Curation Endpoint (Analyzes quick user interview and creates personalized knowledge base)
+  app.post('/api/curate-knowledge', async (req: Request, res: Response) => {
+    const userId = extractUserId(req);
+    try {
+      const curatedPartial = await aiEngine.curateUserProfile(req.body, userId);
+      const updated = knowledgeManager.saveProfile(userId, curatedPartial);
+      res.json({ success: true, profile: updated });
+    } catch (err: any) {
+      console.error(`[Curate Knowledge:${userId}] Error:`, err);
+      res.status(500).json({ error: err.message || 'Failed to curate profile' });
+    }
+  });
+
   // Relayed messages inbox
   app.get('/api/messages', (req: Request, res: Response) => {
     const userId = extractUserId(req);

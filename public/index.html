@@ -532,6 +532,22 @@
     <!-- Step 3: Agent Training & Identity -->
     <div id="onboardStep3" class="hidden glass-card rounded-2xl p-8 space-y-6">
       <h3 class="text-lg font-bold text-white text-center">Train Your Agent's Identity & Rules</h3>
+
+      <!-- ✨ Auto-Curate with AI in Onboarding -->
+      <div class="p-4 rounded-xl bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-blue-500/15 border border-emerald-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl shrink-0">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+          </div>
+          <div>
+            <h4 class="font-bold text-white text-sm">Want AI to write this for you?</h4>
+            <p class="text-xs text-gray-300">Take a 30-second spot interview and let AI curate your persona, services & customized FAQs!</p>
+          </div>
+        </div>
+        <button type="button" onclick="openAiCurateModal()" class="w-full sm:w-auto px-4 py-2 rounded-xl wa-green wa-green-hover text-black font-extrabold text-xs shadow-md transition flex items-center justify-center gap-2 shrink-0">
+          <i class="fa-solid fa-sparkles"></i> Auto-Curate with AI
+        </button>
+      </div>
       
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
@@ -777,6 +793,22 @@
           </span>
         </div>
 
+        <!-- ✨ AI Knowledge Auto-Curation Card -->
+        <div class="p-4 rounded-xl bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-blue-500/15 border border-emerald-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl shrink-0">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+            </div>
+            <div>
+              <h4 class="font-bold text-white text-sm">Personalize Your AI in 30 Seconds</h4>
+              <p class="text-xs text-gray-300">Answer 4 quick spot questions and our AI will automatically curate your persona, services & customized FAQs!</p>
+            </div>
+          </div>
+          <button type="button" onclick="openAiCurateModal()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl wa-green wa-green-hover text-black font-extrabold text-xs shadow-md transition flex items-center justify-center gap-2 shrink-0">
+            <i class="fa-solid fa-sparkles"></i> Auto-Curate with AI
+          </button>
+        </div>
+
         <form onsubmit="saveDashKnowledge(event)" class="space-y-4">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -883,6 +915,67 @@
         </div>
       </div>
 
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- AI KNOWLEDGE BASE CURATION MODAL (SPOT Q&A INTERVIEW) -->
+  <!-- ============================================================== -->
+  <div id="aiCurateModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+    <div class="glass-card rounded-2xl p-6 md:p-8 max-w-lg w-full neon-border space-y-5 relative shadow-2xl overflow-y-auto max-h-[90vh]">
+      <button onclick="closeAiCurateModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white text-lg">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl shrink-0">
+          <i class="fa-solid fa-brain"></i>
+        </div>
+        <div>
+          <h3 class="text-lg font-bold text-white">✨ AI Knowledge Base Architect</h3>
+          <p class="text-xs text-gray-400">Answer 4 quick spot questions to personalize your assistant</p>
+        </div>
+      </div>
+
+      <form id="aiCurateForm" onsubmit="handleAiCurateSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-gray-200 mb-1">1. Your Name or Business Name</label>
+          <input type="text" id="curateOwnerName" placeholder="e.g. Dr. Sarah Patel, Apex Car Care, Rahul Sharma" class="w-full text-xs input-dark px-3 py-2.5 rounded-lg" required>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-200 mb-1">2. Your Profession, Specialty, or Trade</label>
+          <input type="text" id="curateProfession" placeholder="e.g. Cosmetic Dentist, Mobile App Developer, Auto Mechanic, Real Estate Agent" class="w-full text-xs input-dark px-3 py-2.5 rounded-lg" required>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-200 mb-1">3. What do people usually text you for on WhatsApp?</label>
+          <textarea id="curateServices" rows="2" placeholder="e.g. Inquiring about dental implants, booking whitening sessions, price quotes for brake repair, UI/UX project estimates..." class="w-full text-xs input-dark px-3 py-2.5 rounded-lg" required></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-200 mb-1">4. Rates, Booking Policies, or Hours</label>
+          <input type="text" id="curatePricing" placeholder="e.g. Consultation ₹500, Mon-Sat 10am-7pm, appointments confirmed via text" class="w-full text-xs input-dark px-3 py-2.5 rounded-lg">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-200 mb-1">5. When you are busy, what should your AI tell them?</label>
+          <input type="text" id="curateNotes" placeholder="e.g. Currently with patients or coding. Leave a note and I will get back before 7 PM." class="w-full text-xs input-dark px-3 py-2.5 rounded-lg">
+        </div>
+
+        <div id="curateStatusMessage" class="hidden text-xs text-center py-2 text-emerald-400 font-semibold flex items-center justify-center gap-2">
+          <i class="fa-solid fa-circle-notch fa-spin"></i> Analyzing answers & curating your personalized AI brain...
+        </div>
+
+        <div class="pt-2 flex items-center justify-between gap-3">
+          <button type="button" onclick="closeAiCurateModal()" class="px-4 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-300 font-semibold text-xs transition">
+            Cancel
+          </button>
+          <button type="submit" id="curateSubmitBtn" class="flex-1 py-2.5 rounded-xl wa-green wa-green-hover text-black font-extrabold text-xs shadow-md transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Save & Curate Knowledge Base
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1727,6 +1820,84 @@
         } catch(e) {}
       }
       loadDashboardData();
+    };
+
+    window.openAiCurateModal = function() {
+      if (window.sfx) sfx.playClick();
+      const p = window.currentAgentConfig || {};
+      const ownerEl = document.getElementById('curateOwnerName');
+      const profEl = document.getElementById('curateProfession');
+      const servEl = document.getElementById('curateServices');
+      if (ownerEl && !ownerEl.value) ownerEl.value = p.name || p.ownerName || '';
+      if (profEl && !profEl.value) profEl.value = p.title || '';
+      if (servEl && !servEl.value) servEl.value = p.workDetails || '';
+      document.getElementById('aiCurateModal').classList.remove('hidden');
+    };
+
+    window.closeAiCurateModal = function() {
+      if (window.sfx) sfx.playClick();
+      document.getElementById('aiCurateModal').classList.add('hidden');
+    };
+
+    window.handleAiCurateSubmit = async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById('curateSubmitBtn');
+      const statusBox = document.getElementById('curateStatusMessage');
+      btn.disabled = true;
+      statusBox.classList.remove('hidden');
+
+      const uid = currentUser ? currentUser.uid : (window.currentUserId || 'default');
+      const answers = {
+        userId: uid,
+        ownerName: document.getElementById('curateOwnerName').value.trim(),
+        profession: document.getElementById('curateProfession').value.trim(),
+        servicesOrInquiries: document.getElementById('curateServices').value.trim(),
+        bookingOrPricing: document.getElementById('curatePricing').value.trim(),
+        availabilityOrEmergency: document.getElementById('curateNotes').value.trim()
+      };
+
+      try {
+        const res = await fetch('/api/curate-knowledge', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-user-id': uid },
+          body: JSON.stringify(answers)
+        });
+        const data = await res.json();
+        if (data.success && data.profile) {
+          if (window.sfx) sfx.playSuccess();
+          currentAgentConfig = { ...currentAgentConfig, ...data.profile };
+          currentAgentConfig.ownerName = data.profile.name || answers.ownerName;
+          currentAgentConfig.name = data.profile.name || answers.ownerName;
+          currentAgentConfig.title = data.profile.title || answers.profession;
+
+          // Sync to Firestore
+          if (currentUser) {
+            try {
+              await setDoc(doc(db, 'users', currentUser.uid), currentAgentConfig, { merge: true });
+            } catch (err) {
+              console.warn('Firestore write warning:', err);
+            }
+          }
+
+          loadDashboardData();
+
+          // Also update Onboarding fields if in onboarding
+          const obOwner = document.getElementById('obOwnerName');
+          const obWork = document.getElementById('obWorkDetails');
+          if (obOwner) obOwner.value = data.profile.name || '';
+          if (obWork) obWork.value = data.profile.workDetails || '';
+
+          closeAiCurateModal();
+          alert('✨ Your AI Knowledge Base and custom FAQs have been curated and saved!');
+        } else {
+          alert('Could not curate knowledge base: ' + (data.error || 'Unknown error'));
+        }
+      } catch (err) {
+        alert('Error connecting to AI curation service: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        statusBox.classList.add('hidden');
+      }
     };
 
     window.saveDashKnowledge = async function(e) {
