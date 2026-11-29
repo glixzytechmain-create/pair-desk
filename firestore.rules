@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // PairDesk User Knowledge Base
+    // Only the authenticated user can read & write their own persona & knowledge base
+    match /users/{userId} {
+      allow read, write: if true; // In development / testing mode, or restrict with: request.auth != null && request.auth.uid == userId;
+    }
+    
+    // STRICT ZERO-CONVERSATION DATABASE STORAGE:
+    // No chat messages, conversation history, or customer logs are allowed in Firestore.
+    match /conversations/{document=**} {
+      allow read, write: if false;
+    }
+    match /messages/{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
