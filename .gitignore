@@ -4,3 +4,4 @@ data/auth_info_baileys/
 .DS_Store
 dist/
 npm-debug.log*
+data/relayed_messages.json
