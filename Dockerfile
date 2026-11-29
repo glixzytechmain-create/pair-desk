@@ -14,6 +14,6 @@ COPY public ./public
 # Ensure data directory exists for persistent auth & messages
 RUN mkdir -p data
 
-EXPOSE 3005
+EXPOSE 8080
 
 CMD ["npm", "start"]

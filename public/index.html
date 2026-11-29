@@ -1322,17 +1322,14 @@
 
     function getApiEndpoints(path) {
       const endpoints = [];
-      if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-        endpoints.push(path);
-      }
+      // Primary: Same-domain relative endpoint routed via Firebase Hosting rewrite directly to Cloud Run
+      endpoints.push(path);
+      // Secondary: Direct Cloud Run 24/7 endpoint (handles direct CORS if rewrite is warming up)
+      endpoints.push('https://pairdesk-engine-887666711124.us-central1.run.app' + path);
+      // Tertiary: Custom user engine URL if specified
       const customUrl = localStorage.getItem('pairdesk_engine_url');
       if (customUrl) {
         endpoints.push(customUrl.replace(/\/$/, '') + path);
-      }
-      // Public cloud tunnel to active engine
-      endpoints.push('https://loose-parks-swim.loca.lt' + path);
-      if (!endpoints.includes(path)) {
-        endpoints.push(path);
       }
       return endpoints;
     }
