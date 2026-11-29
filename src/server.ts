@@ -99,5 +99,16 @@ export function createServer() {
     res.json({ success: true });
   });
 
+  // Reset pairing session & pre-keys for fresh QR scan
+  app.post('/api/clear-session', async (_req: Request, res: Response) => {
+    await whatsappClient.clearSession();
+    res.json({ success: true, message: 'Session cleared. Fresh QR code initializing.' });
+  });
+
+  app.get('/api/reset-qr', async (_req: Request, res: Response) => {
+    await whatsappClient.clearSession();
+    res.json({ success: true, message: 'Fresh QR initializing.' });
+  });
+
   return app;
 }

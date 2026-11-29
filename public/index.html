@@ -579,7 +579,7 @@
         Scan the QR code below using your phone's WhatsApp to activate your 24/7 autonomous agent.
       </p>
 
-      <div class="inline-block p-4 bg-white rounded-2xl shadow-xl border-4 border-emerald-500/20 my-4">
+      <div class="inline-block p-4 bg-white rounded-2xl shadow-xl border-4 border-emerald-500/20 my-2">
         <img id="obQrImage" src="" alt="WhatsApp QR Code" class="w-56 h-56 object-contain hidden" />
         <div id="obQrLoading" class="w-56 h-56 flex flex-col items-center justify-center text-gray-600">
           <i class="fa-solid fa-circle-notch fa-spin text-3xl mb-2 text-emerald-600"></i>
@@ -588,13 +588,26 @@
         <div id="obQrStatusBox" class="hidden w-56 h-56 flex flex-col items-center justify-center p-3 text-center"></div>
       </div>
 
+      <div id="obQrLiveBadge" class="text-[11px] text-emerald-400 font-semibold flex items-center justify-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Live QR Active (Auto-refreshing)
+      </div>
+
+      <div class="flex justify-center items-center gap-2 max-w-xs mx-auto">
+        <button onclick="fetchQrCodeForOnboarding(true)" class="flex-1 text-xs py-1.5 px-3 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 font-medium border border-gray-700 transition">
+          <i class="fa-solid fa-arrows-rotate mr-1"></i> Refresh QR
+        </button>
+        <button onclick="resetPairingSession()" class="text-xs py-1.5 px-3 rounded-lg bg-red-950/40 hover:bg-red-900/50 text-red-300 border border-red-800/40 font-medium transition" title="Clears stale handshakes and gets a fresh QR">
+          <i class="fa-solid fa-rotate-left mr-1"></i> Reset Session
+        </button>
+      </div>
+
       <div class="max-w-xs mx-auto text-left text-xs text-gray-400 space-y-1.5 bg-[#142028] p-3 rounded-lg border border-gray-800">
         <div>1. Open <strong>WhatsApp</strong> on your mobile phone</div>
         <div>2. Tap <strong>Linked Devices</strong> ➔ <strong>Link a Device</strong></div>
         <div>3. Point camera at this QR code</div>
       </div>
 
-      <div class="pt-4 flex justify-center gap-4">
+      <div class="pt-2 flex justify-center gap-4">
         <button onclick="navigateTo('dashboard')" class="px-6 py-3 rounded-xl wa-green wa-green-hover text-black font-bold text-sm transition">
           <i class="fa-solid fa-arrow-right mr-1"></i> Open My Dashboard
         </button>
@@ -1251,7 +1264,9 @@
       document.getElementById('onboardStep' + step).classList.remove('hidden');
 
       if (step === 4) {
-        fetchQrCodeForOnboarding();
+        startOnboardQrPolling();
+      } else {
+        stopOnboardQrPolling();
       }
     };
 
@@ -1334,16 +1349,58 @@
       return endpoints;
     }
 
-    async function fetchQrCodeForOnboarding() {
+    let onboardQrInterval = null;
+
+    function startOnboardQrPolling() {
+      if (onboardQrInterval) clearInterval(onboardQrInterval);
+      fetchQrCodeForOnboarding();
+      onboardQrInterval = setInterval(fetchQrCodeForOnboarding, 5000);
+    }
+
+    function stopOnboardQrPolling() {
+      if (onboardQrInterval) {
+        clearInterval(onboardQrInterval);
+        onboardQrInterval = null;
+      }
+    }
+
+    window.resetPairingSession = async function() {
+      if (window.sfx) sfx.playSwitch();
+      const loadText = document.getElementById('obQrLoadingText');
+      const img = document.getElementById('obQrImage');
+      const loading = document.getElementById('obQrLoading');
+      const statusBox = document.getElementById('obQrStatusBox');
+
+      img.classList.add('hidden');
+      loading.classList.remove('hidden');
+      if (statusBox) statusBox.classList.add('hidden');
+      if (loadText) loadText.textContent = 'Clearing stale keys & refreshing QR...';
+
+      const endpoints = getApiEndpoints('/api/clear-session');
+      for (const ep of endpoints) {
+        try {
+          await fetch(ep, { method: 'POST' });
+          break;
+        } catch (e) {}
+      }
+
+      setTimeout(() => {
+        fetchQrCodeForOnboarding();
+      }, 1200);
+    };
+
+    async function fetchQrCodeForOnboarding(isManual = false) {
       const img = document.getElementById('obQrImage');
       const loading = document.getElementById('obQrLoading');
       const statusBox = document.getElementById('obQrStatusBox');
       const loadText = document.getElementById('obQrLoadingText');
 
-      img.classList.add('hidden');
-      loading.classList.remove('hidden');
-      if (statusBox) statusBox.classList.add('hidden');
-      if (loadText) loadText.textContent = 'Generating Live WhatsApp QR...';
+      if (isManual || (!img.src && statusBox.classList.contains('hidden'))) {
+        img.classList.add('hidden');
+        loading.classList.remove('hidden');
+        if (statusBox) statusBox.classList.add('hidden');
+        if (loadText) loadText.textContent = 'Generating Fresh WhatsApp QR...';
+      }
 
       let qrFound = false;
       const endpoints = getApiEndpoints('/api/qr');
@@ -1368,18 +1425,29 @@
             img.src = data.qrDataUrl;
             img.classList.remove('hidden');
             loading.classList.add('hidden');
+            if (statusBox) statusBox.classList.add('hidden');
             qrFound = true;
             break;
           } else if (data && data.status === 'connected') {
+            stopOnboardQrPolling();
+            if (window.sfx) sfx.playSuccess();
             loading.classList.add('hidden');
+            img.classList.add('hidden');
             if (statusBox) {
               statusBox.innerHTML = `
                 <i class="fa-solid fa-circle-check text-4xl text-emerald-500 mb-2"></i>
-                <h4 class="text-xs font-bold text-gray-900">Device Connected</h4>
-                <p class="text-[11px] text-gray-600 mt-1">${data.userPhone ? '+' + data.userPhone : 'WhatsApp Active'}</p>
-                <button onclick="navigateTo('dashboard')" class="mt-3 text-xs font-bold px-3 py-1.5 bg-emerald-600 text-white rounded-lg">Go to Dashboard</button>
+                <h4 class="text-sm font-bold text-gray-900">Device Connected! 🎉</h4>
+                <p class="text-xs text-gray-600 mt-1">${data.userPhone ? '+' + data.userPhone : 'WhatsApp Active'}</p>
+                <button onclick="navigateTo('dashboard')" class="mt-3 text-xs font-bold px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition shadow-md">Go to Dashboard &rarr;</button>
               `;
               statusBox.classList.remove('hidden');
+            }
+            if (currentUser) {
+              setDoc(doc(db, 'users', currentUser.uid), {
+                deviceLinked: true,
+                userPhone: data.userPhone || '',
+                userName: data.userName || ''
+              }, { merge: true }).catch(() => {});
             }
             qrFound = true;
             break;
@@ -1387,7 +1455,7 @@
         } catch (err) {}
       }
 
-      if (!qrFound) {
+      if (!qrFound && img.classList.contains('hidden') && loading.classList.contains('hidden')) {
         loading.classList.add('hidden');
         if (statusBox) {
           statusBox.innerHTML = `
@@ -1398,7 +1466,7 @@
               <button onclick="promptEngineUrl()" class="text-[10px] font-bold py-1 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded transition">
                 <i class="fa-solid fa-link mr-1"></i> Configure Engine URL
               </button>
-              <button onclick="fetchQrCodeForOnboarding()" class="text-[10px] font-semibold py-1 px-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded transition">
+              <button onclick="fetchQrCodeForOnboarding(true)" class="text-[10px] font-semibold py-1 px-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded transition">
                 <i class="fa-solid fa-arrows-rotate mr-1"></i> Retry Connection
               </button>
             </div>

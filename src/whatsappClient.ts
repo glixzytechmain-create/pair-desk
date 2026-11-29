@@ -1,5 +1,7 @@
 import makeWASocket, {
+  Browsers,
   DisconnectReason,
+  fetchLatestBaileysVersion,
   useMultiFileAuthState,
   WASocket
 } from '@whiskeysockets/baileys';
@@ -45,20 +47,55 @@ export class WhatsAppClient {
     return this.connectionState;
   }
 
+  public async clearSession() {
+    console.log('[WhatsApp] Resetting and clearing pairing session files...');
+    try {
+      if (this.sock) {
+        try {
+          this.sock.end(new Error('Reset session'));
+        } catch (e) {}
+        this.sock = null;
+      }
+      if (fs.existsSync(AUTH_DIR)) {
+        fs.rmSync(AUTH_DIR, { recursive: true, force: true });
+        fs.mkdirSync(AUTH_DIR, { recursive: true });
+      }
+      this.connectionState.status = 'disconnected';
+      this.connectionState.qrDataUrl = null;
+      this.connectionState.qrRaw = null;
+      this.connectionState.userPhone = null;
+      this.connectionState.userName = null;
+      setTimeout(() => this.startConnection(), 500);
+    } catch (err) {
+      console.error('[WhatsApp] Error in clearSession:', err);
+    }
+  }
+
   public async startConnection() {
     console.log('[WhatsApp] Initializing WhatsApp connection...');
     this.connectionState.status = 'connecting';
 
     try {
+      let version: [number, number, number] | undefined = undefined;
+      try {
+        const v = await fetchLatestBaileysVersion();
+        version = v.version;
+        console.log(`[WhatsApp] Using latest WhatsApp Web protocol v${version.join('.')}`);
+      } catch (err) {
+        console.warn('[WhatsApp] Could not fetch latest WA version, using default Baileys version:', err);
+      }
+
       const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
 
       this.sock = makeWASocket({
+        version,
         auth: state,
         logger: pino({ level: 'silent' }),
         printQRInTerminal: false,
-        browser: ['PairDesk AI Assistant', 'Chrome', '1.0.0'],
+        browser: Browsers.macOS('Desktop'),
         syncFullHistory: false,
-        defaultQueryTimeoutMs: undefined,
+        markOnlineOnConnect: true,
+        defaultQueryTimeoutMs: 60000,
         connectTimeoutMs: 60000,
         keepAliveIntervalMs: 25000,
         getMessage: async () => undefined
@@ -87,22 +124,32 @@ export class WhatsAppClient {
 
         if (connection === 'close') {
           const statusCode = (lastDisconnect?.error as Boom)?.output?.statusCode;
-          const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
-          console.log(`[WhatsApp] Connection closed (code: ${statusCode}). Reconnecting: ${shouldReconnect}`);
+          const isLoggedOut = statusCode === DisconnectReason.loggedOut;
+          console.log(`[WhatsApp] Connection closed (code: ${statusCode}). LoggedOut: ${isLoggedOut}`);
 
           this.connectionState.status = 'disconnected';
           this.connectionState.qrDataUrl = null;
           this.connectionState.qrRaw = null;
 
-          if (shouldReconnect) {
-            setTimeout(() => this.startConnection(), 3000);
-          } else {
+          if (statusCode === DisconnectReason.restartRequired) {
+            console.log('[WhatsApp] Handshake restart required. Reconnecting immediately...');
+            this.startConnection();
+          } else if (isLoggedOut) {
             console.log('[WhatsApp] Logged out. Clearing session files and generating fresh QR code...');
             try {
               fs.rmSync(AUTH_DIR, { recursive: true, force: true });
             } catch (err) {}
             this.connectionState.userPhone = null;
             this.connectionState.userName = null;
+            setTimeout(() => this.startConnection(), 1500);
+          } else {
+            // If connection closed before pairing finished, clean stale keys so next scan is fresh
+            if (!this.connectionState.userPhone && statusCode === 428) {
+              console.log('[WhatsApp] Stale handshake detected. Refreshing auth keys for clean pairing...');
+              try {
+                fs.rmSync(AUTH_DIR, { recursive: true, force: true });
+              } catch (e) {}
+            }
             setTimeout(() => this.startConnection(), 2000);
           }
         } else if (connection === 'open') {
