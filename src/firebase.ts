@@ -4,12 +4,12 @@ import { getAuth } from 'firebase/auth';
 import { UserProfile } from './types';
 
 export const firebaseConfig = {
-  apiKey: "AIzaSyD3SDTILkQ9LgsCVD3FYPoByGGmpZ1zmDU",
-  authDomain: "studio-8863994191-eaf6e.firebaseapp.com",
-  projectId: "studio-8863994191-eaf6e",
-  storageBucket: "studio-8863994191-eaf6e.firebasestorage.app",
-  messagingSenderId: "887666711124",
-  appId: "1:887666711124:web:655af172fad2430c97ebc1"
+  apiKey: "AIzaSyCcnJyUGv6p1uiQgEhU6gfu1t873Ik9XYE",
+  authDomain: "studio-3231133441-fbfaf.firebaseapp.com",
+  projectId: "studio-3231133441-fbfaf",
+  storageBucket: "studio-3231133441-fbfaf.firebasestorage.app",
+  messagingSenderId: "65393488776",
+  appId: "1:65393488776:web:5c3fe6ca8dc1634bc8403d"
 };
 
 // Initialize Firebase

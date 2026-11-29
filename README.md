@@ -2,7 +2,7 @@
 
 **PairDesk** is an autonomous 24/7 AI-powered executive assistant that connects directly to your WhatsApp via QR code pairing. It monitors missed messages, converses about your background and work, and safeguards your privacy with a **Zero-Conversation-Storage Architecture**.
 
-Connected to Firebase project: `studio-8863994191-eaf6e`
+Connected to Firebase project: `studio-3231133441-fbfaf`
 GitHub repository: `https://github.com/glixzytechmain-create/pair-desk.git`
 
 ---
@@ -31,7 +31,7 @@ GitHub repository: `https://github.com/glixzytechmain-create/pair-desk.git`
    - All conversation context is processed strictly in-memory (volatile RAM) and discarded immediately after replying.
    - Only user account information and your custom Knowledge Base are persisted.
 
-5. **Firebase Integration (`studio-8863994191-eaf6e`)**
+5. **Firebase Integration (`studio-3231133441-fbfaf`)**
    - Cloud Firestore automatically synchronizes your Knowledge Base (Bio, Role, FAQs, and Status notes).
 
 6. **Multi-Channel Roadmap**
