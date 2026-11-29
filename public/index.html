@@ -454,25 +454,30 @@
       <span class="text-xs font-bold text-emerald-400 uppercase tracking-widest">Setup Wizard</span>
       <h2 class="text-2xl md:text-3xl font-extrabold text-white mt-1">Configure Your Autonomous PairDesk Agent</h2>
       
-      <!-- Steps Indicator -->
-      <div class="flex items-center justify-center gap-4 mt-6">
-        <div class="flex items-center gap-2">
+      <!-- Steps Indicator (5 Steps) -->
+      <div class="flex items-center justify-center gap-3 mt-6 flex-wrap">
+        <div class="flex items-center gap-1.5">
           <span id="stepBadge1" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold step-active">1</span>
           <span class="text-xs text-white font-medium">Purpose</span>
         </div>
-        <div class="w-8 h-0.5 bg-gray-800"></div>
-        <div class="flex items-center gap-2">
+        <div class="w-6 h-0.5 bg-gray-800"></div>
+        <div class="flex items-center gap-1.5">
           <span id="stepBadge2" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-gray-800 text-gray-400">2</span>
           <span class="text-xs text-gray-400 font-medium">Persona</span>
         </div>
-        <div class="w-8 h-0.5 bg-gray-800"></div>
-        <div class="flex items-center gap-2">
+        <div class="w-6 h-0.5 bg-gray-800"></div>
+        <div class="flex items-center gap-1.5">
           <span id="stepBadge3" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-gray-800 text-gray-400">3</span>
+          <span class="text-xs text-gray-400 font-medium">Intro</span>
+        </div>
+        <div class="w-6 h-0.5 bg-gray-800"></div>
+        <div class="flex items-center gap-1.5">
+          <span id="stepBadge4" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-gray-800 text-gray-400">4</span>
           <span class="text-xs text-gray-400 font-medium">Training</span>
         </div>
-        <div class="w-8 h-0.5 bg-gray-800"></div>
-        <div class="flex items-center gap-2">
-          <span id="stepBadge4" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-gray-800 text-gray-400">4</span>
+        <div class="w-6 h-0.5 bg-gray-800"></div>
+        <div class="flex items-center gap-1.5">
+          <span id="stepBadge5" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-gray-800 text-gray-400">5</span>
           <span class="text-xs text-gray-400 font-medium">Connect</span>
         </div>
       </div>
@@ -524,47 +529,34 @@
           <i class="fa-solid fa-arrow-left mr-1"></i> Back
         </button>
         <button onclick="goToOnboardStep(3)" class="px-6 py-2.5 rounded-xl wa-green wa-green-hover text-black font-bold text-sm transition">
-          Continue to Training <i class="fa-solid fa-arrow-right ml-1"></i>
+          Continue to Intro <i class="fa-solid fa-arrow-right ml-1"></i>
         </button>
       </div>
     </div>
 
-    <!-- Step 3: Agent Training & Identity -->
+    <!-- Step 3: Intro & Basic Details -->
     <div id="onboardStep3" class="hidden glass-card rounded-2xl p-8 space-y-6">
-      <h3 class="text-lg font-bold text-white text-center">Train Your Agent's Identity & Rules</h3>
-
-      <!-- ✨ Auto-Curate with AI in Onboarding -->
-      <div class="p-4 rounded-xl bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-blue-500/15 border border-emerald-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl shrink-0">
-            <i class="fa-solid fa-wand-magic-sparkles"></i>
-          </div>
-          <div>
-            <h4 class="font-bold text-white text-sm">Want AI to write this for you?</h4>
-            <p class="text-xs text-gray-300">Take a 30-second spot interview and let AI curate your persona, services & customized FAQs!</p>
-          </div>
-        </div>
-        <button type="button" onclick="openAiCurateModal()" class="w-full sm:w-auto px-4 py-2 rounded-xl wa-green wa-green-hover text-black font-extrabold text-xs shadow-md transition flex items-center justify-center gap-2 shrink-0">
-          <i class="fa-solid fa-sparkles"></i> Auto-Curate with AI
-        </button>
+      <div class="text-center space-y-1">
+        <h3 class="text-xl font-bold text-white">Introduce Yourself & Your Business</h3>
+        <p class="text-xs text-gray-400">Basic details to let your AI understand who it speaks on behalf of.</p>
       </div>
-      
+
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label class="block text-xs font-semibold text-gray-300 mb-1">AI Agent's Name</label>
           <input type="text" id="obAgentName" value="Alex" class="w-full text-sm input-dark px-3 py-2.5 rounded-lg" placeholder="e.g. Alex, Sam, Nova">
-          <span class="text-[10px] text-gray-400">The name your agent introduces itself as (not your personal name).</span>
+          <span class="text-[10px] text-gray-400">The assistant name your agent introduces itself with.</span>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-gray-300 mb-1">Owner / Business Name (Who it represents)</label>
-          <input type="text" id="obOwnerName" value="" class="w-full text-sm input-dark px-3 py-2.5 rounded-lg" placeholder="e.g. Your Name, Apex Garage, Dr. Maya">
-          <span class="text-[10px] text-gray-400">The person or business the agent speaks on behalf of.</span>
+          <label class="block text-xs font-semibold text-gray-300 mb-1">Owner / Business Name</label>
+          <input type="text" id="obOwnerName" value="" class="w-full text-sm input-dark px-3 py-2.5 rounded-lg" placeholder="e.g. Dr. Maya, Apex Garage, Rahul Sharma">
+          <span class="text-[10px] text-gray-400">The person or brand the assistant represents.</span>
         </div>
       </div>
 
       <div>
-        <label class="block text-xs font-semibold text-gray-300 mb-1">What does this person or business do?</label>
-        <textarea id="obWorkDetails" rows="3" class="w-full text-sm input-dark px-3 py-2 rounded-lg" placeholder="Describe projects, services, prices, or operating hours..."></textarea>
+        <label class="block text-xs font-semibold text-gray-300 mb-1">What does this person or business do? (Brief summary)</label>
+        <textarea id="obWorkDetails" rows="3" class="w-full text-sm input-dark px-3 py-2 rounded-lg" placeholder="e.g. Pediatric dental clinic in Bangalore offering cleanings, fillings, and braces..."></textarea>
       </div>
 
       <div class="p-4 bg-[#142028] rounded-xl border border-gray-800 space-y-2">
@@ -574,7 +566,7 @@
         </div>
         <input type="range" id="obDelaySlider" min="5" max="30" value="10" oninput="updateObDelay(this.value)" class="w-full accent-emerald-500 cursor-pointer">
         <p class="text-[11px] text-gray-400">
-          When you are online, PairDesk waits this long for you to answer yourself from your phone before stepping in.
+          When you are online, PairDesk waits this long for you to answer from your phone before stepping in.
         </p>
       </div>
 
@@ -582,14 +574,96 @@
         <button onclick="goToOnboardStep(2)" class="px-5 py-2.5 rounded-xl bg-[#17242c] text-gray-300 font-semibold text-sm">
           <i class="fa-solid fa-arrow-left mr-1"></i> Back
         </button>
-        <button onclick="finishOnboardingTraining()" class="px-6 py-2.5 rounded-xl wa-green wa-green-hover text-black font-bold text-sm transition">
-          Save & Connect Channels <i class="fa-solid fa-arrow-right ml-1"></i>
+        <button onclick="proceedToIntroTraining()" class="px-6 py-2.5 rounded-xl wa-green wa-green-hover text-black font-bold text-sm transition flex items-center gap-2">
+          Continue to AI Training Chat <i class="fa-solid fa-arrow-right"></i>
         </button>
       </div>
     </div>
 
-    <!-- Step 4: Channel Link (WhatsApp QR) -->
-    <div id="onboardStep4" class="hidden glass-card rounded-2xl p-8 space-y-6 text-center">
+    <!-- Step 4: NEW Dynamic AI Training Chat -->
+    <div id="onboardStep4" class="hidden glass-card rounded-2xl p-6 md:p-8 space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-800 pb-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <h3 class="text-lg font-bold text-white">✨ Interactive AI Training Interview</h3>
+          </div>
+          <p class="text-xs text-gray-400 mt-0.5">Your AI is asking targeted questions to curate your custom knowledge base.</p>
+        </div>
+
+        <div class="flex items-center gap-3 bg-[#121c22] p-2 rounded-xl border border-gray-800 shrink-0">
+          <span class="text-xs font-semibold text-gray-300">Progress:</span>
+          <span id="obInterviewProgressText" class="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">
+            0 / 5 Answered
+          </span>
+          <span class="text-[10px] text-gray-400">(Min. 3 to launch)</span>
+        </div>
+      </div>
+
+      <!-- Milestone 3-Question Unlock Alert Banner (Initially hidden) -->
+      <div id="obInterviewUnlockBanner" class="hidden p-4 rounded-xl bg-gradient-to-r from-emerald-500/20 via-teal-500/15 to-emerald-500/20 border border-emerald-500/40 space-y-3 shadow-lg">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="flex items-center gap-2 text-emerald-400 font-bold text-sm">
+            <i class="fa-solid fa-circle-check text-base"></i>
+            <span>Core Knowledge Acquired! (3/3 Questions Answered)</span>
+          </div>
+          <span class="text-[10px] text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded-full font-semibold border border-emerald-500/30">Ready to Launch</span>
+        </div>
+        <p class="text-xs text-gray-300 leading-relaxed">
+          You have provided enough core information to launch your assistant! You can <strong>skip remaining questions</strong> and connect WhatsApp now, or <strong>continue chatting below</strong> to deeply personalize your agent.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-3 pt-1">
+          <button type="button" onclick="finishInterviewAndProceed()" id="obUnlockProceedBtn" class="flex-1 py-2.5 px-4 rounded-xl wa-green wa-green-hover text-black font-extrabold text-xs shadow-md transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-sparkles"></i> Save Knowledge & Proceed to Connect ➔
+          </button>
+        </div>
+      </div>
+
+      <!-- Chat Dialogue Container -->
+      <div class="rounded-xl border border-gray-800 overflow-hidden flex flex-col bg-[#0b141a]" style="height: 380px;">
+        <div class="bg-[#202c33] px-4 py-2.5 flex items-center justify-between border-b border-gray-800">
+          <div class="flex items-center space-x-2.5">
+            <div class="w-7 h-7 rounded-full bg-emerald-600 flex items-center justify-center text-white text-xs">
+              <i class="fa-solid fa-robot"></i>
+            </div>
+            <div>
+              <div class="font-bold text-xs text-white" id="obInterviewAgentTitle">Alex (Your Assistant)</div>
+              <div class="text-[10px] text-emerald-400">● Interviewing in real-time</div>
+            </div>
+          </div>
+          <span class="text-[10px] text-gray-400 bg-[#121c22] px-2 py-0.5 rounded border border-gray-800">AI Knowledge Collection</span>
+        </div>
+
+        <div id="obInterviewMessages" class="flex-1 p-4 space-y-3 overflow-y-auto wa-chat-bg">
+          <!-- Dynamically injected interview bubbles -->
+        </div>
+
+        <div id="obInterviewTyping" class="hidden px-4 py-1.5 text-xs text-gray-400 italic bg-[#0b141a]">
+          <i class="fa-solid fa-pen-nib fa-bounce mr-1 text-emerald-400"></i> <span id="obInterviewTypingName">Alex</span> is thinking...
+        </div>
+
+        <form id="obInterviewForm" onsubmit="handleInterviewUserSend(event)" class="bg-[#202c33] p-3 flex items-center space-x-2 border-t border-gray-800">
+          <input type="text" id="obInterviewInput" placeholder="Type your answer here..." class="flex-1 text-xs input-dark px-3 py-2.5 rounded-lg" autocomplete="off" required>
+          <button type="submit" id="obInterviewSendBtn" class="wa-green wa-green-hover text-black px-4 py-2.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-paper-plane"></i> Send
+          </button>
+        </form>
+      </div>
+
+      <!-- Bottom Nav -->
+      <div class="flex items-center justify-between pt-2">
+        <button onclick="goToOnboardStep(3)" class="px-5 py-2.5 rounded-xl bg-[#17242c] text-gray-300 font-semibold text-xs transition">
+          <i class="fa-solid fa-arrow-left mr-1"></i> Back to Intro
+        </button>
+
+        <button onclick="finishInterviewAndProceed()" id="obProceedBtnBottom" class="hidden px-6 py-2.5 rounded-xl wa-green wa-green-hover text-black font-extrabold text-xs shadow-md transition flex items-center gap-1.5">
+          <i class="fa-solid fa-sparkles"></i> Save & Proceed to Connect <i class="fa-solid fa-arrow-right ml-1"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 5: Channel Link (WhatsApp QR) -->
+    <div id="onboardStep5" class="hidden glass-card rounded-2xl p-8 space-y-6 text-center">
       <h3 class="text-lg font-bold text-white">Link Your WhatsApp to PairDesk</h3>
       <p class="text-xs text-gray-400 max-w-md mx-auto">
         Scan the QR code below using your phone's WhatsApp to activate your 24/7 autonomous agent.
@@ -624,10 +698,14 @@
       </div>
 
       <div class="pt-2 flex justify-center gap-4">
-        <button onclick="navigateTo('dashboard')" class="px-6 py-3 rounded-xl wa-green wa-green-hover text-black font-bold text-sm transition">
+        <button onclick="goToOnboardStep(4)" class="px-5 py-2.5 rounded-xl bg-[#17242c] text-gray-300 font-semibold text-xs transition">
+          <i class="fa-solid fa-arrow-left mr-1"></i> Back to Training
+        </button>
+        <button onclick="navigateTo('dashboard')" class="px-6 py-2.5 rounded-xl wa-green wa-green-hover text-black font-bold text-xs transition">
           <i class="fa-solid fa-arrow-right mr-1"></i> Open My Dashboard
         </button>
       </div>
+    </div>
     </div>
   </div>
 
@@ -1340,23 +1418,27 @@
 
     window.goToOnboardStep = function(step) {
       if (window.sfx) sfx.playSwitch();
-      [1, 2, 3, 4].forEach(s => {
-        document.getElementById('onboardStep' + s).classList.add('hidden');
+      [1, 2, 3, 4, 5].forEach(s => {
+        const stepEl = document.getElementById('onboardStep' + s);
+        if (stepEl) stepEl.classList.add('hidden');
         const badge = document.getElementById('stepBadge' + s);
-        if (s < step) {
-          badge.className = 'w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold step-done';
-          badge.innerHTML = '<i class="fa-solid fa-check text-[10px]"></i>';
-        } else if (s === step) {
-          badge.className = 'w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold step-active';
-          badge.textContent = s;
-        } else {
-          badge.className = 'w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-gray-800 text-gray-400';
-          badge.textContent = s;
+        if (badge) {
+          if (s < step) {
+            badge.className = 'w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold step-done';
+            badge.innerHTML = '<i class="fa-solid fa-check text-[10px]"></i>';
+          } else if (s === step) {
+            badge.className = 'w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold step-active';
+            badge.textContent = s;
+          } else {
+            badge.className = 'w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-gray-800 text-gray-400';
+            badge.textContent = s;
+          }
         }
       });
-      document.getElementById('onboardStep' + step).classList.remove('hidden');
+      const activeEl = document.getElementById('onboardStep' + step);
+      if (activeEl) activeEl.classList.remove('hidden');
 
-      if (step === 4) {
+      if (step === 5) {
         startOnboardQrPolling();
       } else {
         stopOnboardQrPolling();
@@ -1407,25 +1489,252 @@
       currentAgentConfig.replyDelaySeconds = parseInt(val, 10);
     };
 
-    window.finishOnboardingTraining = async function() {
-      if (window.sfx) sfx.playSuccess();
+    window.proceedToIntroTraining = function() {
+      if (window.sfx) sfx.playClick();
       const defaultOwner = currentUser?.displayName || (currentUser?.email ? currentUser.email.split('@')[0] : 'Owner');
       currentAgentConfig.agentName = document.getElementById('obAgentName').value.trim() || 'Alex';
       currentAgentConfig.ownerName = document.getElementById('obOwnerName').value.trim() || defaultOwner;
-      currentAgentConfig.workDetails = document.getElementById('obWorkDetails').value.trim();
+      currentAgentConfig.workDetails = document.getElementById('obWorkDetails').value.trim() || 'Professional Services';
+      goToOnboardStep(4);
+      initiateOnboardTrainingChat();
+    };
+
+    // Dynamic AI Training Chat State & Methods
+    window.onboardInterviewMessages = [];
+    window.onboardQuestionCount = 0;
+
+    window.initiateOnboardTrainingChat = async function() {
+      window.onboardInterviewMessages = [];
+      window.onboardQuestionCount = 0;
+
+      const progressEl = document.getElementById('obInterviewProgressText');
+      if (progressEl) progressEl.textContent = '0 / 5 Answered';
+
+      const banner = document.getElementById('obInterviewUnlockBanner');
+      if (banner) banner.classList.add('hidden');
+
+      const bottomProceed = document.getElementById('obProceedBtnBottom');
+      if (bottomProceed) bottomProceed.classList.add('hidden');
+
+      const msgBox = document.getElementById('obInterviewMessages');
+      if (msgBox) msgBox.innerHTML = '';
+
+      const agentTitle = document.getElementById('obInterviewAgentTitle');
+      if (agentTitle) agentTitle.textContent = `${currentAgentConfig.agentName || 'Alex'} (Your Assistant)`;
+
+      const typingName = document.getElementById('obInterviewTypingName');
+      if (typingName) typingName.textContent = currentAgentConfig.agentName || 'Alex';
+
+      const typingBox = document.getElementById('obInterviewTyping');
+      if (typingBox) typingBox.classList.remove('hidden');
+
+      const uid = currentUser ? currentUser.uid : (window.currentUserId || 'default');
+
+      try {
+        const res = await fetch('/api/interview/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-user-id': uid },
+          body: JSON.stringify({
+            intro: {
+              ownerName: currentAgentConfig.ownerName,
+              agentName: currentAgentConfig.agentName,
+              workDetails: currentAgentConfig.workDetails
+            },
+            messages: [],
+            questionCount: 0
+          })
+        });
+
+        const data = await res.json();
+        if (typingBox) typingBox.classList.add('hidden');
+
+        if (data.message) {
+          appendInterviewBubble('assistant', data.message);
+          window.onboardInterviewMessages.push({ role: 'assistant', content: data.message });
+          window.onboardQuestionCount = 1;
+          if (progressEl) progressEl.textContent = 'Question 1 of 5';
+        }
+      } catch (err) {
+        if (typingBox) typingBox.classList.add('hidden');
+        const fallbackMsg = `Hey ${currentAgentConfig.ownerName || 'there'}! 👋 I'm ${currentAgentConfig.agentName || 'Alex'}, your AI assistant. To start representing you in ${currentAgentConfig.workDetails || 'your work'}, what are the top 2 or 3 services or requests clients reach out to you for?`;
+        appendInterviewBubble('assistant', fallbackMsg);
+        window.onboardInterviewMessages.push({ role: 'assistant', content: fallbackMsg });
+        window.onboardQuestionCount = 1;
+        if (progressEl) progressEl.textContent = 'Question 1 of 5';
+      }
+    };
+
+    function appendInterviewBubble(role, text) {
+      const msgBox = document.getElementById('obInterviewMessages');
+      if (!msgBox) return;
+
+      const div = document.createElement('div');
+      div.className = `flex ${role === 'user' ? 'justify-end' : 'justify-start'} animate-fade-in`;
+
+      if (role === 'user') {
+        div.innerHTML = `
+          <div class="bubble-out px-4 py-2.5 max-w-sm md:max-w-md text-xs shadow rounded-xl">
+            <p class="text-white whitespace-pre-wrap">${escapeHtml(text)}</p>
+            <div class="text-[9px] text-emerald-300/80 text-right mt-1">Just now ✓✓</div>
+          </div>
+        `;
+      } else {
+        div.innerHTML = `
+          <div class="bubble-in px-4 py-2.5 max-w-sm md:max-w-md text-xs shadow rounded-xl border border-gray-800">
+            <div class="text-[10px] font-bold text-emerald-400 mb-1 flex items-center gap-1.5">
+              <i class="fa-solid fa-robot"></i> ${escapeHtml(currentAgentConfig.agentName || 'Alex')}
+            </div>
+            <p class="text-gray-100 whitespace-pre-wrap leading-relaxed">${escapeHtml(text)}</p>
+            <div class="text-[9px] text-gray-400 text-right mt-1">Just now</div>
+          </div>
+        `;
+      }
+
+      msgBox.appendChild(div);
+      msgBox.scrollTop = msgBox.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    window.handleInterviewUserSend = async function(e) {
+      e.preventDefault();
+      const input = document.getElementById('obInterviewInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const sendBtn = document.getElementById('obInterviewSendBtn');
+      input.value = '';
+      input.disabled = true;
+      sendBtn.disabled = true;
+
+      appendInterviewBubble('user', text);
+      window.onboardInterviewMessages.push({ role: 'user', content: text });
+
+      const answeredCount = window.onboardInterviewMessages.filter(m => m.role === 'user').length;
+      const progressEl = document.getElementById('obInterviewProgressText');
+      if (progressEl) progressEl.textContent = `${Math.min(answeredCount, 5)} / 5 Answered`;
+
+      // Milestone Unlock check: at least 3 user answers provided!
+      if (answeredCount >= 3) {
+        const banner = document.getElementById('obInterviewUnlockBanner');
+        if (banner) banner.classList.remove('hidden');
+        const bottomProceed = document.getElementById('obProceedBtnBottom');
+        if (bottomProceed) bottomProceed.classList.remove('hidden');
+        if (window.sfx) sfx.playSuccess();
+      }
+
+      const typingBox = document.getElementById('obInterviewTyping');
+      if (typingBox) typingBox.classList.remove('hidden');
+
+      const uid = currentUser ? currentUser.uid : (window.currentUserId || 'default');
+
+      try {
+        const res = await fetch('/api/interview/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-user-id': uid },
+          body: JSON.stringify({
+            intro: {
+              ownerName: currentAgentConfig.ownerName,
+              agentName: currentAgentConfig.agentName,
+              workDetails: currentAgentConfig.workDetails
+            },
+            messages: window.onboardInterviewMessages,
+            questionCount: answeredCount
+          })
+        });
+
+        const data = await res.json();
+        if (typingBox) typingBox.classList.add('hidden');
+
+        if (data.message) {
+          appendInterviewBubble('assistant', data.message);
+          window.onboardInterviewMessages.push({ role: 'assistant', content: data.message });
+          if (progressEl) progressEl.textContent = `Question ${Math.min(data.questionCount || (answeredCount + 1), 5)} of 5`;
+        }
+
+        if (data.readyToProceed || answeredCount >= 3) {
+          const banner = document.getElementById('obInterviewUnlockBanner');
+          if (banner) banner.classList.remove('hidden');
+          const bottomProceed = document.getElementById('obProceedBtnBottom');
+          if (bottomProceed) bottomProceed.classList.remove('hidden');
+        }
+      } catch (err) {
+        if (typingBox) typingBox.classList.add('hidden');
+        const fallbackAck = `Got that noted! How do you handle pricing or booking for these requests?`;
+        appendInterviewBubble('assistant', fallbackAck);
+        window.onboardInterviewMessages.push({ role: 'assistant', content: fallbackAck });
+      } finally {
+        input.disabled = false;
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    };
+
+    window.finishInterviewAndProceed = async function() {
+      if (window.sfx) sfx.playSuccess();
+      const unlockBtn = document.getElementById('obUnlockProceedBtn');
+      const bottomBtn = document.getElementById('obProceedBtnBottom');
+      const origUnlockText = unlockBtn ? unlockBtn.innerHTML : '';
+      const origBottomText = bottomBtn ? bottomBtn.innerHTML : '';
+
+      if (unlockBtn) unlockBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-1"></i> Synthesizing Custom AI Knowledge Base...';
+      if (bottomBtn) bottomBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-1"></i> Synthesizing...';
+
+      const uid = currentUser ? currentUser.uid : (window.currentUserId || 'default');
+
+      try {
+        const res = await fetch('/api/interview/finalize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-user-id': uid },
+          body: JSON.stringify({
+            intro: {
+              ownerName: currentAgentConfig.ownerName,
+              agentName: currentAgentConfig.agentName,
+              workDetails: currentAgentConfig.workDetails,
+              replyDelaySeconds: currentAgentConfig.replyDelaySeconds || 10
+            },
+            messages: window.onboardInterviewMessages
+          })
+        });
+
+        const data = await res.json();
+        if (data.success && data.profile) {
+          currentAgentConfig = { ...currentAgentConfig, ...data.profile };
+        }
+      } catch (e) {
+        console.warn('Finalize error, using existing answers:', e);
+      }
+
       currentAgentConfig.onboardingComplete = true;
 
-      // Save to Firestore
+      // Save to Cloud Firestore
       if (currentUser) {
         try {
           await setDoc(doc(db, 'users', currentUser.uid), currentAgentConfig, { merge: true });
-          console.log('[PairDesk] Onboarding completed and synced to Firestore.');
-        } catch (e) {
-          console.warn('Firestore write error:', e);
-        }
+        } catch (e) {}
       }
 
-      goToOnboardStep(4);
+      // Sync local profile
+      try {
+        await fetch('/api/profile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(currentAgentConfig)
+        });
+      } catch (e) {}
+
+      if (unlockBtn) unlockBtn.innerHTML = origUnlockText;
+      if (bottomBtn) bottomBtn.innerHTML = origBottomText;
+
+      goToOnboardStep(5);
     };
 
     function getApiEndpoints(path) {
@@ -1437,7 +1746,7 @@
       // Primary: Same-domain relative endpoint routed via Firebase Hosting rewrite directly to Cloud Run
       endpoints.push(scopedPath);
       // Secondary: Direct Cloud Run 24/7 endpoint (handles direct CORS if rewrite is warming up)
-      endpoints.push('https://pairdesk-engine-887666711124.us-central1.run.app' + scopedPath);
+      endpoints.push('https://pairdesk-engine-65393488776.us-central1.run.app' + scopedPath);
       // Tertiary: Custom user engine URL if specified
       const customUrl = localStorage.getItem('pairdesk_engine_url');
       if (customUrl) {

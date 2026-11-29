@@ -159,6 +159,215 @@ CRITICAL RULES:
     };
   }
 
+  public async generateInterviewChat(
+    intro: {
+      ownerName?: string;
+      agentName?: string;
+      workDetails?: string;
+    },
+    chatHistory: Array<{ role: 'user' | 'assistant'; content: string }>,
+    questionCount: number = 0,
+    userId: string = 'default'
+  ): Promise<{ message: string; questionCount: number; readyToProceed: boolean }> {
+    const cleanId = (userId || 'default').trim() || 'default';
+    const profile = knowledgeManager.getProfile(cleanId);
+    const apiKey = profile.geminiApiKey || process.env.GEMINI_API_KEY || '';
+    const aiClient = apiKey ? this.getGenAI(apiKey) : null;
+
+    const ownerName = intro.ownerName?.trim() || profile.name || 'Owner';
+    const agentName = intro.agentName?.trim() || 'Alex';
+    const workDetails = intro.workDetails?.trim() || 'professional services';
+
+    const currentQCount = questionCount;
+    const nextQCount = currentQCount + 1;
+    const readyToProceed = currentQCount >= 3;
+
+    if (aiClient) {
+      try {
+        let prompt = '';
+        if (currentQCount === 0 || chatHistory.length === 0) {
+          prompt = `You are ${agentName}, the personal AI Assistant for ${ownerName}.
+You are conducting a quick, warm, interactive onboarding interview to learn about ${ownerName}'s business so you can represent them 24/7 on WhatsApp.
+${ownerName}'s intro: "${workDetails}".
+
+Goal:
+1. Greet ${ownerName} warmly in 1 short sentence as ${agentName}.
+2. Ask question #1: A sharp, specific question about their core services or what clients typically ask for in "${workDetails}".
+Keep your entire message under 2 short sentences. Conversational and natural.`;
+        } else {
+          prompt = `You are ${agentName}, conducting an onboarding interview for ${ownerName} (${workDetails}).
+Current progress: User just answered Question #${currentQCount} of 5.
+
+Interview Transcript:
+${chatHistory.map(m => `${m.role === 'user' ? ownerName : agentName}: ${m.content}`).join('\n')}
+
+Goal:
+1. Briefly acknowledge their previous answer warmly (e.g. "Got it!", "That's super helpful.", "Understood!").
+2. Ask Question #${nextQCount} of 5, digging into:
+${currentQCount === 1 ? '- Pricing, fees, or consultation rates' : ''}
+${currentQCount === 2 ? '- Common emergencies, urgent client requests, or booking rules' : ''}
+${currentQCount === 3 ? '- What to tell callers when you are busy or unavailable' : ''}
+${currentQCount >= 4 ? '- Any specific note or reassurance you always want passed to clients' : ''}
+
+Keep your entire response under 2 short sentences. Do not ask multiple questions.`;
+        }
+
+        const response = await aiClient.models.generateContent({
+          model: 'gemini-3.8-flash',
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          config: {
+            temperature: 0.6,
+            maxOutputTokens: 250
+          }
+        });
+
+        const text = response.text?.trim();
+        if (text) {
+          return {
+            message: text,
+            questionCount: currentQCount === 0 ? 1 : nextQCount,
+            readyToProceed
+          };
+        }
+      } catch (err) {
+        console.warn('[AI Engine] Interview generation error, falling back to smart template:', err);
+      }
+    }
+
+    // Dynamic smart fallback
+    const fallbackQuestions = [
+      `Hey ${ownerName}! 👋 I'm ${agentName}, your AI assistant. To make sure I represent you accurately, what are the top 2 or 3 services or requests clients reach out to you for?`,
+      `Got that noted down! 💼 How do you handle pricing or booking for these? (e.g., standard rates, consultation fees, or custom estimates?)`,
+      `Understood! When someone messages you while you are busy, in meetings, or away from your phone, what should I tell them?`,
+      `Great! If an emergency or high-priority request comes in, how should I handle it or where should they reach out?`,
+      `Awesome! Is there any final reassurance or note you'd like me to always pass along to your callers?`
+    ];
+
+    const idx = Math.min(currentQCount, fallbackQuestions.length - 1);
+    const msg = currentQCount === 0 
+      ? fallbackQuestions[0]
+      : `Got it! ${fallbackQuestions[idx]}`;
+
+    return {
+      message: msg,
+      questionCount: currentQCount === 0 ? 1 : nextQCount,
+      readyToProceed
+    };
+  }
+
+  public async finalizeInterviewProfile(
+    intro: {
+      ownerName?: string;
+      agentName?: string;
+      workDetails?: string;
+      replyDelaySeconds?: number;
+    },
+    chatHistory: Array<{ role: 'user' | 'assistant'; content: string }>,
+    userId: string = 'default'
+  ): Promise<Partial<UserProfile>> {
+    const cleanId = (userId || 'default').trim() || 'default';
+    const profile = knowledgeManager.getProfile(cleanId);
+    const apiKey = profile.geminiApiKey || process.env.GEMINI_API_KEY || '';
+    const aiClient = apiKey ? this.getGenAI(apiKey) : null;
+
+    const ownerName = intro.ownerName?.trim() || profile.name || 'Owner';
+    const workDetails = intro.workDetails?.trim() || 'Professional Services';
+    const delay = intro.replyDelaySeconds || 10;
+
+    // Filter user answers
+    const userAnswers = chatHistory.filter(m => m.role === 'user').map(m => m.content);
+
+    if (aiClient && userAnswers.length > 0) {
+      try {
+        const transcript = chatHistory.map(m => `${m.role === 'user' ? 'User' : 'AI'}: ${m.content}`).join('\n');
+        const prompt = `You are the Expert Knowledge Base Architect for PairDesk.
+User Intro:
+- Name / Brand: "${ownerName}"
+- Starting Description: "${workDetails}"
+
+Onboarding Interview Transcript:
+${transcript}
+
+Synthesize a complete, highly personalized, professional profile for this user.
+The output MUST be valid JSON with the following schema:
+{
+  "name": "${ownerName}",
+  "title": "A crisp, authoritative 3-7 word job title or business headline",
+  "bio": "A warm, natural 1-2 sentence professional bio describing who they are and what they excel at",
+  "workDetails": "A concise, well-structured 2-4 bullet summary of their services, products, or core offerings",
+  "statusMessage": "A natural explanation of why they cannot reply instantly based on their interview answers",
+  "passMessageNote": "A comforting, professional reassurance for contacts who leave a note or inquiry",
+  "replyDelaySeconds": ${delay},
+  "faqs": [
+    {
+      "question": "A realistic question a contact would text this specific person on WhatsApp?",
+      "answer": "A clear, professional answer reflecting the user's services, pricing, or booking details from the interview"
+    }
+  ]
+}
+
+Include 4 to 6 realistic, highly useful FAQs tailored directly to this user's field.
+Respond ONLY with the JSON object. Do not wrap in markdown or backticks.`;
+
+        const response = await aiClient.models.generateContent({
+          model: 'gemini-3.8-flash',
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          config: {
+            temperature: 0.4,
+            maxOutputTokens: 1500
+          }
+        });
+
+        let text = response.text || '';
+        text = text.replace(/```json/gi, '').replace(/```/g, '').trim();
+        const parsed = JSON.parse(text);
+        if (parsed.title && Array.isArray(parsed.faqs)) {
+          return {
+            name: parsed.name || ownerName,
+            title: parsed.title,
+            bio: parsed.bio || '',
+            workDetails: parsed.workDetails || workDetails,
+            statusMessage: parsed.statusMessage || 'Focused on client work / away from phone.',
+            passMessageNote: parsed.passMessageNote || "I'll make sure they see your message as soon as they check in!",
+            replyDelaySeconds: delay,
+            faqs: parsed.faqs
+          };
+        }
+      } catch (err) {
+        console.warn('[AI Engine] Interview profile synthesis error, falling back:', err);
+      }
+    }
+
+    // Algorithmic synthesis fallback
+    return {
+      name: ownerName,
+      title: `${workDetails.slice(0, 50)}`,
+      bio: `${ownerName} provides dedicated ${workDetails}.`,
+      workDetails: userAnswers[0] || workDetails,
+      statusMessage: userAnswers[2] || 'Away from phone / focused on client projects. Responding between focus sessions.',
+      passMessageNote: userAnswers[4] || `I'll make sure ${ownerName} receives your note and follows up as soon as possible!`,
+      replyDelaySeconds: delay,
+      faqs: [
+        {
+          question: `What services does ${ownerName} provide?`,
+          answer: userAnswers[0] || workDetails
+        },
+        {
+          question: 'What are your rates or pricing?',
+          answer: userAnswers[1] || 'Pricing is customized based on scope and timeline.'
+        },
+        {
+          question: 'Can I schedule a call or appointment?',
+          answer: `Yes! Please send your preferred day and time, and ${ownerName} will confirm availability.`
+        },
+        {
+          question: 'How do you handle urgent requests?',
+          answer: userAnswers[3] || `Please leave your details here and I'll flag it as high priority for ${ownerName}!`
+        }
+      ]
+    };
+  }
+
   public async generateResponse(
     userMessage: string,
     senderName: string,

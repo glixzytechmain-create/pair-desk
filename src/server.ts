@@ -72,6 +72,34 @@ export function createServer() {
       res.status(500).json({ error: err.message || 'Failed to curate profile' });
     }
   });
+  // Dynamic AI Interview Chat endpoint (interactive multi-turn onboarding interview)
+  app.post('/api/interview/chat', async (req: Request, res: Response) => {
+    const userId = extractUserId(req);
+    try {
+      const { intro, messages, chatHistory, questionCount } = req.body;
+      const history = messages || chatHistory || [];
+      const result = await aiEngine.generateInterviewChat(intro || {}, history, questionCount || 0, userId);
+      res.json(result);
+    } catch (err: any) {
+      console.error(`[Interview Chat:${userId}] Error:`, err);
+      res.status(500).json({ error: err.message || 'Failed to generate interview response' });
+    }
+  });
+
+  // Finalize interview and curate complete UserProfile
+  app.post('/api/interview/finalize', async (req: Request, res: Response) => {
+    const userId = extractUserId(req);
+    try {
+      const { intro, messages, chatHistory } = req.body;
+      const history = messages || chatHistory || [];
+      const curatedPartial = await aiEngine.finalizeInterviewProfile(intro || {}, history, userId);
+      const updated = knowledgeManager.saveProfile(userId, curatedPartial);
+      res.json({ success: true, profile: updated });
+    } catch (err: any) {
+      console.error(`[Interview Finalize:${userId}] Error:`, err);
+      res.status(500).json({ error: err.message || 'Failed to finalize profile' });
+    }
+  });
 
   // Relayed messages inbox
   app.get('/api/messages', (req: Request, res: Response) => {
