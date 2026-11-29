@@ -20,7 +20,7 @@ async function bootstrap() {
 
   app.listen(PORT, () => {
     console.log(`\n============================================================`);
-    console.log(`🚀 Priyank's WhatsApp AI Assistant is live!`);
+    console.log(`🚀 PairDesk WhatsApp AI Assistant is live!`);
     console.log(`🌐 Web Dashboard: http://localhost:${PORT}`);
     console.log(`============================================================\n`);
   });

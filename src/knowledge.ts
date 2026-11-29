@@ -7,30 +7,30 @@ const DATA_DIR = path.resolve(process.cwd(), 'data');
 const PROFILE_PATH = path.join(DATA_DIR, 'profile.json');
 
 const DEFAULT_PROFILE: UserProfile = {
-  name: 'Priyank',
-  title: 'Founder & Engineer (PairDesk)',
-  bio: 'Building PairDesk — the 24/7 AI-powered executive companion for WhatsApp, Telegram, and Instagram.',
-  workDetails: 'Working on PairDesk architecture, AI agent workflows, software development, full-stack applications, and tech innovations.',
+  name: 'Executive Partner',
+  title: 'Founder & Professional (PairDesk)',
+  bio: 'Building intelligent workflows, customer success pipelines, and high-impact services.',
+  workDetails: 'Working on product architecture, business operations, client engagements, and tech innovations.',
   currentStatus: 'online',
-  statusMessage: 'Currently in flow / focused on building. May take a little longer to respond personally.',
+  statusMessage: 'Currently in flow / focused on deep work. May take a little longer to respond personally.',
   replyDelaySeconds: 10,
-  passMessageNote: "I'll make sure Priyank sees your message as soon as he checks his phone!",
+  passMessageNote: "I'll make sure they see your message as soon as they check in!",
   faqs: [
     {
-      question: 'Where is Priyank?',
-      answer: 'Priyank is currently away or occupied with deep work, but I am keeping track of all messages.'
+      question: 'Where is the owner?',
+      answer: 'The owner is currently away or occupied with deep work, but I am keeping track of all incoming inquiries.'
     },
     {
-      question: 'When will he reply?',
-      answer: 'Priyank usually checks his WhatsApp as soon as he takes a break or finishes his current task.'
+      question: 'When will they reply?',
+      answer: 'Messages are checked frequently throughout the day as soon as tasks are completed.'
     },
     {
       question: 'Can I leave a message?',
-      answer: 'Yes absolutely! Please send over your message, request, or proposal, and I will record it in his prioritized inbox.'
+      answer: 'Yes absolutely! Please send over your message, request, or proposal, and I will record it in the prioritized inbox.'
     },
     {
       question: 'What is PairDesk?',
-      answer: 'PairDesk is an intelligent 24/7 AI assistant that covers your WhatsApp, Telegram, and Instagram when you are busy or away.'
+      answer: 'PairDesk is an intelligent 24/7 AI companion that handles inquiries when you are busy, sleeping, or focused.'
     }
   ],
   geminiApiKey: process.env.GEMINI_API_KEY || '',

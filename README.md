@@ -17,7 +17,7 @@ GitHub repository: `https://github.com/glixzytechmain-create/pair-desk.git`
    - When you are **Online**, the assistant waits **10 seconds** before replying.
    - If **you reply from your phone** during those 10 seconds, the AI cancels and stays completely silent.
    - If 10 seconds pass without your reply, the AI steps in as your assistant:
-     > *"Hey! Priyank isn't available right now. I'm his AI assistant. How can I help you?"*
+     > *"Hey! I'm Alex, the executive AI assistant. How can I help you?"*
 
 3. **Status Control (Instant AI Reply when Offline/Busy)**
    - Toggle your status on the dashboard:

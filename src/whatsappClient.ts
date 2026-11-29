@@ -56,7 +56,7 @@ export class WhatsAppClient {
         auth: state,
         logger: pino({ level: 'silent' }),
         printQRInTerminal: false,
-        browser: ['Priyank AI Assistant', 'Chrome', '1.0.0'],
+        browser: ['PairDesk AI Assistant', 'Chrome', '1.0.0'],
         syncFullHistory: false,
         defaultQueryTimeoutMs: undefined,
         connectTimeoutMs: 60000,
@@ -71,7 +71,7 @@ export class WhatsAppClient {
 
         if (qr) {
           console.log('\n============================================================');
-          console.log('📱 SCAN THIS QR CODE IN WHATSAPP TO LINK PRIYANK AI ASSISTANT:');
+          console.log('📱 SCAN THIS QR CODE IN WHATSAPP TO LINK PAIRDESK AI ASSISTANT:');
           console.log('============================================================');
           qrcodeTerminal.generate(qr, { small: true });
           console.log('Or view the QR code in your browser dashboard.\n');
@@ -106,7 +106,7 @@ export class WhatsAppClient {
           console.log('[WhatsApp] 🎉 Connection successfully established!');
           const userJid = this.sock?.user?.id || '';
           const phone = userJid.split(':')[0] || userJid.split('@')[0];
-          const name = this.sock?.user?.name || 'Priyank';
+          const name = this.sock?.user?.name || knowledgeManager.getProfile().name || 'Owner';
 
           this.connectionState.status = 'connected';
           this.connectionState.qrDataUrl = null;
@@ -137,10 +137,10 @@ export class WhatsAppClient {
             continue;
           }
 
-          // Case 1: Priyank replied himself from his phone!
+          // Case 1: Owner replied personally from phone
           if (m.key.fromMe) {
             if (this.pendingReplies.has(remoteJid)) {
-              console.log(`[Assistant] Priyank replied personally to ${remoteJid}! Canceling pending AI reply timer.`);
+              console.log(`[Assistant] Owner replied personally to ${remoteJid}! Canceling pending AI reply timer.`);
               clearTimeout(this.pendingReplies.get(remoteJid)!.timeout);
               this.pendingReplies.delete(remoteJid);
             }
@@ -170,9 +170,9 @@ export class WhatsAppClient {
             clearTimeout(this.pendingReplies.get(remoteJid)!.timeout);
           }
 
-          // Determine reply delay based on Priyank's status:
+          // Determine reply delay based on status:
           // If offline, away, or busy: reply quickly (2 seconds)
-          // If online: wait replyDelaySeconds (default 10s) to give Priyank time to reply first!
+          // If online: wait replyDelaySeconds (default 10s) to give owner time to reply first!
           const delaySeconds =
             profile.currentStatus === 'online'
               ? Math.max(5, profile.replyDelaySeconds || 10)
@@ -204,7 +204,7 @@ export class WhatsAppClient {
     if (!this.sock) return;
 
     try {
-      console.log(`[Assistant] Timer expired without Priyank replying. AI Assistant stepping in for ${senderName}...`);
+      console.log(`[Assistant] Timer expired without owner replying. AI Assistant stepping in for ${senderName}...`);
       
       const isInitial = !this.greetedChats.has(remoteJid);
       this.greetedChats.add(remoteJid);
@@ -227,7 +227,7 @@ export class WhatsAppClient {
       console.log(`[Assistant] Sent AI response to ${senderName} (${remoteJid}):\n${replyText}\n`);
 
       if (messageRelayed) {
-        console.log(`[Assistant] 📥 Message saved to Priyank's Relayed Inbox!`);
+        console.log(`[Assistant] 📥 Message saved to Priority Relayed Inbox!`);
       }
     } catch (err) {
       console.error('[Assistant] Failed to send AI reply:', err);

@@ -43,11 +43,11 @@ export class AiEngine {
     let reply = '';
     let messageRelayed = false;
 
-    // Check if user is leaving a message to pass to Priyank
+    // Check if user is leaving a message to pass to owner
     const relayKeywords = [
-      'tell him', 'tell priyank', 'let him know', 'pass this', 'pass the message',
-      'inform him', 'give him this message', 'urgent', 'call me', 'can he',
-      'ask him', 'meeting', 'project', 'proposal', 'hire', 'work with'
+      'tell him', 'tell her', 'tell them', 'let him know', 'let them know', 'pass this', 'pass the message',
+      'inform them', 'give him this message', 'urgent', 'call me', 'can they',
+      'ask them', 'meeting', 'project', 'proposal', 'hire', 'work with'
     ];
     const isRelayIntent = relayKeywords.some(kw => userMessage.toLowerCase().includes(kw)) || userMessage.length > 30;
 
@@ -153,10 +153,10 @@ BEHAVIOR GUIDELINES:
 
     // 1. Leaving a message / "Tell him..." / "Let him know..." / "Ask him to..."
     if (
-      text.includes('tell him') || text.includes('tell priyank') || text.includes('let him know') ||
+      text.includes('tell him') || text.includes('tell her') || text.includes('let him know') ||
       text.includes('pass ') || text.includes('message') || text.includes('please check') ||
-      text.includes('ask him') || text.includes('inform him') || text.includes('call me') ||
-      text.includes('call him') || text.includes('urgent') || text.includes('review')
+      text.includes('ask them') || text.includes('inform them') || text.includes('call me') ||
+      text.includes('urgent') || text.includes('review')
     ) {
       return `Got it, ${name}! 👍 I've saved your message in ${profile.name}'s priority inbox.\n\n"${userMessage}"\n\n${profile.passMessageNote}`;
     }
@@ -164,19 +164,19 @@ BEHAVIOR GUIDELINES:
     // 2. Initial Greeting / "Hi" / "Hello"
     if (text.match(/^(hi|hello|hey|hola|namaste|yo|morning|good morning|afternoon|evening)(\s+.*)?$/i)) {
       if (!hasHistory || isInitialGreeting) {
-        return `Hey ${name}! 👋\n\n${profile.name} is not available at the moment (${profile.statusMessage}). I'm his AI assistant.\n\nFeel free to leave a message, or let me know what you need — I can answer questions about his work or pass your note directly to him!`;
+        return `Hey ${name}! 👋\n\n${profile.name} is not available at the moment (${profile.statusMessage}). I'm the AI assistant.\n\nFeel free to leave a message, or let me know what you need — I can answer questions about their work or pass your note directly to them!`;
       }
-      return `Hey again! How can I help you? I can answer questions about ${profile.name}'s work or relay a message to him.`;
+      return `Hey again! How can I help you? I can answer questions about ${profile.name}'s work or relay a message to them.`;
     }
 
-    // 3. What does Priyank do / About work / Portfolio / Projects
+    // 3. What does owner do / About work / Portfolio / Projects
     if (text.includes('what do') || text.includes('work') || text.includes('project') || text.includes('skills') || text.includes('background') || text.includes('about')) {
-      return `${profile.name} is a ${profile.title}.\n\n💼 Current focus:\n${profile.workDetails}\n\nIf you'd like to discuss a project or collaboration, share the details and I'll make sure he sees it!`;
+      return `${profile.name} is a ${profile.title}.\n\n💼 Current focus:\n${profile.workDetails}\n\nIf you'd like to discuss a project or collaboration, share the details and I'll make sure they see it!`;
     }
 
-    // 4. Where is Priyank / Is he available / Status query
+    // 4. Where is owner / Is he available / Status query
     if (text.includes('where is') || text.includes('is he free') || text.includes('are you free') || text.includes('available') || text.includes('when can') || text.includes('online')) {
-      return `${profile.name} is currently away from his phone (${profile.statusMessage}).\n\nI will notify him as soon as he checks in. Would you like me to leave him a specific message?`;
+      return `${profile.name} is currently away from their phone (${profile.statusMessage}).\n\nI will notify them as soon as they check in. Would you like me to leave a specific message?`;
     }
 
     // 5. Thanks / Appreciation

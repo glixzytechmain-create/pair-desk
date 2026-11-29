@@ -198,7 +198,7 @@
               <div class="flex justify-start">
                 <div class="bubble-in px-4 py-2.5 max-w-md text-sm shadow">
                   <div class="text-[11px] font-semibold text-emerald-400 mb-1" id="demoAgentName">Alex • PairDesk</div>
-                  <span id="demoInitialMessage">Hey there! 👋 Priyank is currently away. I'm Alex, his executive assistant. How can I help you? I can answer questions about his work or pass an urgent note to him!</span>
+                  <span id="demoInitialMessage">Hey there! 👋 Alex here, PairDesk executive assistant. How can I help you? I can answer questions about our services or pass an urgent note!</span>
                   <div class="text-[10px] text-gray-400 text-right mt-1">Just now</div>
                 </div>
               </div>
@@ -292,7 +292,7 @@
             For founders, executives, creators, and freelancers. Guards your focus time, explains current projects, takes prioritized notes, and relays messages.
           </p>
           <div class="bg-[#121c22] p-3 rounded-lg text-xs text-gray-300 border border-gray-800 italic">
-            "Priyank is currently in flow on a product launch. I've noted down your proposal and will notify him..."
+            "The owner is currently in flow on a product launch. I've noted down your proposal and will notify them..."
           </div>
         </div>
 
@@ -541,7 +541,7 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-gray-300 mb-1">Owner / Business Name (Who it represents)</label>
-          <input type="text" id="obOwnerName" value="Priyank" class="w-full text-sm input-dark px-3 py-2.5 rounded-lg" placeholder="e.g. Priyank, Apex Garage, Dr. Maya">
+          <input type="text" id="obOwnerName" value="" class="w-full text-sm input-dark px-3 py-2.5 rounded-lg" placeholder="e.g. Your Name, Apex Garage, Dr. Maya">
           <span class="text-[10px] text-gray-400">The person or business the agent speaks on behalf of.</span>
         </div>
       </div>
@@ -583,8 +583,9 @@
         <img id="obQrImage" src="" alt="WhatsApp QR Code" class="w-56 h-56 object-contain hidden" />
         <div id="obQrLoading" class="w-56 h-56 flex flex-col items-center justify-center text-gray-600">
           <i class="fa-solid fa-circle-notch fa-spin text-3xl mb-2 text-emerald-600"></i>
-          <span class="text-xs font-semibold text-gray-700">Loading Session QR...</span>
+          <span class="text-xs font-semibold text-gray-700" id="obQrLoadingText">Connecting to WhatsApp Engine...</span>
         </div>
+        <div id="obQrStatusBox" class="hidden w-56 h-56 flex flex-col items-center justify-center p-3 text-center"></div>
       </div>
 
       <div class="max-w-xs mx-auto text-left text-xs text-gray-400 space-y-1.5 bg-[#142028] p-3 rounded-lg border border-gray-800">
@@ -646,24 +647,29 @@
             <span class="text-xs font-bold text-white flex items-center gap-1.5">
               <i class="fa-brands fa-whatsapp text-emerald-400"></i> WhatsApp Link
             </span>
-            <span id="dashWaPill" class="text-[10px] px-2 py-0.5 rounded font-bold bg-emerald-500/20 text-emerald-400">Connected</span>
+            <span id="dashWaPill" class="text-[10px] px-2 py-0.5 rounded font-bold bg-gray-700 text-gray-300">Not Linked</span>
           </div>
 
           <div id="dashConnectedInfo" class="space-y-1 text-xs text-gray-300">
-            <div>Phone: <strong class="text-white" id="dashPhoneDisplay">+91 9341819216</strong></div>
+            <div>Status: <strong class="text-gray-300" id="dashPhoneDisplay">No Device Linked Yet</strong></div>
             <div class="text-[11px] text-gray-400">Zero-Knowledge Active: No chat logs kept in cloud</div>
           </div>
 
-          <div id="dashQrWrapper" class="hidden text-center py-2">
-            <img id="dashQrImg" src="" class="w-48 h-48 mx-auto rounded-lg bg-white p-2 mb-2" />
-            <p class="text-[10px] text-gray-400">Scan via WhatsApp ➔ Linked Devices</p>
+          <div id="dashQrWrapper" class="hidden text-center py-2 bg-[#0c1418] p-3 rounded-xl border border-gray-800">
+            <div id="dashQrLoading" class="w-48 h-48 mx-auto flex flex-col items-center justify-center text-gray-400">
+              <i class="fa-solid fa-circle-notch fa-spin text-2xl mb-2 text-emerald-400"></i>
+              <span class="text-xs">Fetching QR Code...</span>
+            </div>
+            <img id="dashQrImg" src="" class="w-48 h-48 mx-auto rounded-lg bg-white p-2 mb-2 hidden" />
+            <div id="dashQrStatusBox" class="hidden w-48 h-48 mx-auto flex flex-col items-center justify-center p-2 text-center"></div>
+            <p class="text-[10px] text-gray-400 mt-1">Scan via WhatsApp ➔ Linked Devices</p>
           </div>
 
           <div class="pt-1 flex gap-2">
-            <button onclick="disconnectDevice()" class="flex-1 py-1.5 rounded-lg text-xs font-semibold text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition">
-              Disconnect
+            <button id="dashConnectBtn" onclick="toggleDashQr()" class="flex-1 py-1.5 rounded-lg text-xs font-semibold text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition">
+              <i class="fa-solid fa-qrcode mr-1"></i> Connect Device
             </button>
-            <button onclick="requestNewQr()" class="py-1.5 px-3 rounded-lg text-xs font-semibold text-gray-300 bg-[#1e2d36] hover:bg-[#283c48] border border-gray-700 transition">
+            <button onclick="requestNewQr()" title="Refresh Status" class="py-1.5 px-3 rounded-lg text-xs font-semibold text-gray-300 bg-[#1e2d36] hover:bg-[#283c48] border border-gray-700 transition">
               <i class="fa-solid fa-arrows-rotate"></i>
             </button>
           </div>
@@ -965,13 +971,15 @@
       purpose: 'personal',
       persona: 'executive',
       agentName: 'Alex',
-      ownerName: 'Priyank',
+      ownerName: '',
       title: 'Personal Executive Gatekeeper',
-      workDetails: 'Building PairDesk AI workflows and high impact applications.',
+      workDetails: 'Building PairDesk AI workflows, managing client requests, and high-impact software.',
       replyDelaySeconds: 10,
-      passMessageNote: "I'll make sure Priyank sees your note as soon as he checks in!",
+      passMessageNote: "I'll make sure they see your note as soon as they check in!",
       status: 'online',
-      statusMessage: 'In deep work / focused building'
+      statusMessage: 'In deep work / focused building',
+      whatsappConnected: false,
+      userPhone: null
     };
 
     // Pre-trained Agent Persona Registry
@@ -982,9 +990,9 @@
         title: 'Executive Gatekeeper',
         icon: 'fa-user-tie',
         color: 'text-emerald-400',
-        work: 'Guards focus time, screens caller proposals, and relays important messages.',
-        initialMsg: "Hey there! 👋 Priyank is currently away. I'm Alex, his executive assistant. How can I help you?",
-        passNote: "I've saved your message in Priyank's priority inbox and will pass it directly to him!"
+        work: 'Guards focus time, screens incoming inquiries, answers background questions, and relays urgent messages.',
+        initialMsg: "Hey there! 👋 I'm Alex, executive assistant. How can I help you? I can answer questions or pass an urgent note!",
+        passNote: "I've saved your message in the priority inbox and will pass it directly to them!"
       },
       mechanic: {
         id: 'mechanic',
@@ -1070,21 +1078,36 @@
         document.getElementById('userEmailDisplay').textContent = user.email || 'User';
         document.getElementById('userAvatar').textContent = (user.email || 'U').charAt(0).toUpperCase();
 
+        const defaultOwner = user.displayName || (user.email ? user.email.split('@')[0] : 'Owner');
+
         // Check if user has an existing agent config in Firestore
         try {
           const docRef = doc(db, 'users', user.uid);
           const snap = await getDoc(docRef);
           if (snap.exists() && snap.data().onboardingComplete) {
             currentAgentConfig = { ...currentAgentConfig, ...snap.data() };
+            if (!currentAgentConfig.ownerName) {
+              currentAgentConfig.ownerName = defaultOwner;
+            }
             navigateTo('dashboard');
           } else {
+            currentAgentConfig.ownerName = defaultOwner;
+            currentAgentConfig.whatsappConnected = false;
+            currentAgentConfig.userPhone = null;
+            const obOwner = document.getElementById('obOwnerName');
+            if (obOwner) obOwner.value = defaultOwner;
             navigateTo('onboarding');
           }
         } catch (err) {
           console.warn('Error reading Firestore user config:', err);
+          currentAgentConfig.ownerName = defaultOwner;
           navigateTo('dashboard');
         }
       } else {
+        currentUser = null;
+        currentAgentConfig.ownerName = '';
+        currentAgentConfig.whatsappConnected = false;
+        currentAgentConfig.userPhone = null;
         loggedOutBtns.classList.remove('hidden');
         loggedInCtrls.classList.add('hidden');
         navigateTo('landing');
@@ -1278,8 +1301,9 @@
 
     window.finishOnboardingTraining = async function() {
       if (window.sfx) sfx.playSuccess();
+      const defaultOwner = currentUser?.displayName || (currentUser?.email ? currentUser.email.split('@')[0] : 'Owner');
       currentAgentConfig.agentName = document.getElementById('obAgentName').value.trim() || 'Alex';
-      currentAgentConfig.ownerName = document.getElementById('obOwnerName').value.trim() || 'Priyank';
+      currentAgentConfig.ownerName = document.getElementById('obOwnerName').value.trim() || defaultOwner;
       currentAgentConfig.workDetails = document.getElementById('obWorkDetails').value.trim();
       currentAgentConfig.onboardingComplete = true;
 
@@ -1297,21 +1321,91 @@
     };
 
     async function fetchQrCodeForOnboarding() {
-      try {
-        const res = await fetch('/api/qr');
-        const data = await res.json();
-        const img = document.getElementById('obQrImage');
-        const loading = document.getElementById('obQrLoading');
+      const img = document.getElementById('obQrImage');
+      const loading = document.getElementById('obQrLoading');
+      const statusBox = document.getElementById('obQrStatusBox');
+      const loadText = document.getElementById('obQrLoadingText');
 
-        if (data.qrDataUrl) {
-          img.src = data.qrDataUrl;
-          img.classList.remove('hidden');
-          loading.classList.add('hidden');
+      img.classList.add('hidden');
+      loading.classList.remove('hidden');
+      if (statusBox) statusBox.classList.add('hidden');
+      if (loadText) loadText.textContent = 'Connecting to WhatsApp Engine...';
+
+      let qrFound = false;
+      const customUrl = localStorage.getItem('pairdesk_engine_url') || '';
+      const endpoints = customUrl ? [customUrl + '/api/qr', '/api/qr'] : ['/api/qr'];
+
+      for (const ep of endpoints) {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 3500);
+          const res = await fetch(ep, { signal: controller.signal });
+          clearTimeout(timeoutId);
+
+          const contentType = res.headers.get('content-type') || '';
+          if (!contentType.includes('application/json')) {
+            continue;
+          }
+
+          const data = await res.json();
+          if (data && data.qrDataUrl) {
+            img.src = data.qrDataUrl;
+            img.classList.remove('hidden');
+            loading.classList.add('hidden');
+            qrFound = true;
+            break;
+          } else if (data && data.status === 'connected') {
+            loading.classList.add('hidden');
+            if (statusBox) {
+              statusBox.innerHTML = `
+                <i class="fa-solid fa-circle-check text-4xl text-emerald-500 mb-2"></i>
+                <h4 class="text-xs font-bold text-gray-900">Device Connected</h4>
+                <p class="text-[11px] text-gray-600 mt-1">${data.userPhone ? '+' + data.userPhone : 'WhatsApp Active'}</p>
+                <button onclick="navigateTo('dashboard')" class="mt-3 text-xs font-bold px-3 py-1.5 bg-emerald-600 text-white rounded-lg">Go to Dashboard</button>
+              `;
+              statusBox.classList.remove('hidden');
+            }
+            qrFound = true;
+            break;
+          }
+        } catch (err) {}
+      }
+
+      if (!qrFound) {
+        loading.classList.add('hidden');
+        if (statusBox) {
+          statusBox.innerHTML = `
+            <i class="fa-solid fa-satellite-dish text-3xl text-emerald-600 mb-2"></i>
+            <h4 class="text-xs font-bold text-gray-900">Companion Standby</h4>
+            <p class="text-[10px] text-gray-600 mt-1">Ready to link. Start local engine or configure cloud endpoint.</p>
+            <div class="mt-2.5 flex flex-col gap-1.5 w-full">
+              <button onclick="promptEngineUrl()" class="text-[10px] font-bold py-1 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded transition">
+                <i class="fa-solid fa-link mr-1"></i> Configure Engine URL
+              </button>
+              <button onclick="fetchQrCodeForOnboarding()" class="text-[10px] font-semibold py-1 px-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded transition">
+                <i class="fa-solid fa-arrows-rotate mr-1"></i> Retry Connection
+              </button>
+            </div>
+          `;
+          statusBox.classList.remove('hidden');
         }
-      } catch (err) {
-        console.error('Error fetching onboarding QR:', err);
       }
     }
+
+    window.promptEngineUrl = function() {
+      const current = localStorage.getItem('pairdesk_engine_url') || '';
+      const url = prompt('Enter your PairDesk Companion Engine URL (e.g., https://your-engine.onrender.com or http://localhost:3005):', current);
+      if (url !== null) {
+        if (url.trim()) {
+          localStorage.setItem('pairdesk_engine_url', url.trim().replace(/\/$/, ''));
+          alert('Engine URL saved! Testing connection...');
+        } else {
+          localStorage.removeItem('pairdesk_engine_url');
+          alert('Engine URL cleared.');
+        }
+        fetchQrCodeForOnboarding();
+      }
+    };
 
     // ================================================================
     // DASHBOARD LOGIC
@@ -1334,29 +1428,177 @@
     };
 
     async function loadDashboardData() {
+      const defaultOwner = currentUser?.displayName || (currentUser?.email ? currentUser.email.split('@')[0] : 'Owner');
+      const ownerName = currentAgentConfig.ownerName || defaultOwner;
+      const agentName = currentAgentConfig.agentName || 'Alex';
+      const title = currentAgentConfig.title || 'Personal Executive Gatekeeper';
+
+      // Update UI cards and inputs
+      document.getElementById('dashAgentName').textContent = agentName;
+      document.getElementById('dashAgentPersonaTag').textContent = title;
+      document.getElementById('dkAgentName').value = agentName;
+      document.getElementById('dkOwnerName').value = ownerName;
+      document.getElementById('dkTitle').value = title;
+      document.getElementById('dkWork').value = currentAgentConfig.workDetails || '';
+      document.getElementById('dkPassNote').value = currentAgentConfig.passMessageNote || '';
+
+      document.getElementById('dashSimHeaderTitle').textContent = `${agentName} (PairDesk Agent)`;
+      document.getElementById('dashSimAgentBubbleTitle').textContent = `${agentName} • PairDesk`;
+
+      const pill = document.getElementById('dashWaPill');
+      const phoneDisp = document.getElementById('dashPhoneDisplay');
+      const connBtn = document.getElementById('dashConnectBtn');
+
+      // Check current connection state
+      if (currentAgentConfig.whatsappConnected && currentAgentConfig.userPhone) {
+        pill.textContent = 'Connected';
+        pill.className = 'text-[10px] px-2 py-0.5 rounded font-bold bg-emerald-500/20 text-emerald-400';
+        phoneDisp.textContent = '+' + currentAgentConfig.userPhone;
+        if (connBtn) {
+          connBtn.textContent = 'Disconnect';
+          connBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition';
+          connBtn.onclick = window.disconnectDevice;
+        }
+      } else {
+        pill.textContent = 'Not Linked';
+        pill.className = 'text-[10px] px-2 py-0.5 rounded font-bold bg-gray-700 text-gray-300';
+        phoneDisp.textContent = 'No Device Linked Yet';
+        if (connBtn) {
+          connBtn.innerHTML = '<i class="fa-solid fa-qrcode mr-1"></i> Connect Device';
+          connBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition';
+          connBtn.onclick = window.toggleDashQr;
+        }
+      }
+
+      // Check live backend status if available
       try {
-        const res = await fetch('/api/status');
-        const data = await res.json();
+        const customUrl = localStorage.getItem('pairdesk_engine_url') || '';
+        const endpoint = customUrl ? customUrl + '/api/status' : '/api/status';
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 2500);
+        const res = await fetch(endpoint, { signal: controller.signal });
+        clearTimeout(timeoutId);
 
-        // Update Agent Header Card
-        document.getElementById('dashAgentName').textContent = currentAgentConfig.agentName || 'Alex';
-        document.getElementById('dashAgentPersonaTag').textContent = currentAgentConfig.title || 'Executive Gatekeeper';
-        document.getElementById('dashPhoneDisplay').textContent = '+' + (data.whatsapp.userPhone || '919341819216');
+        const contentType = res.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          const data = await res.json();
+          if (data && data.whatsapp && data.whatsapp.status === 'connected' && data.whatsapp.userPhone) {
+            pill.textContent = 'Connected';
+            pill.className = 'text-[10px] px-2 py-0.5 rounded font-bold bg-emerald-500/20 text-emerald-400';
+            phoneDisp.textContent = '+' + data.whatsapp.userPhone;
+            currentAgentConfig.whatsappConnected = true;
+            currentAgentConfig.userPhone = data.whatsapp.userPhone;
+            if (connBtn) {
+              connBtn.textContent = 'Disconnect';
+              connBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition';
+              connBtn.onclick = window.disconnectDevice;
+            }
+          }
+        }
+      } catch (e) {}
+    }
 
-        // Form Fields
-        document.getElementById('dkAgentName').value = currentAgentConfig.agentName || 'Alex';
-        document.getElementById('dkOwnerName').value = currentAgentConfig.ownerName || 'Priyank';
-        document.getElementById('dkTitle').value = currentAgentConfig.title || '';
-        document.getElementById('dkWork').value = currentAgentConfig.workDetails || '';
-        document.getElementById('dkPassNote').value = currentAgentConfig.passMessageNote || '';
+    window.toggleDashQr = async function() {
+      if (window.sfx) sfx.playClick();
+      const wrapper = document.getElementById('dashQrWrapper');
+      if (wrapper.classList.contains('hidden')) {
+        wrapper.classList.remove('hidden');
+        await loadDashQr();
+      } else {
+        wrapper.classList.add('hidden');
+      }
+    };
 
-        // Simulator Titles
-        document.getElementById('dashSimHeaderTitle').textContent = `${currentAgentConfig.agentName} (PairDesk Agent)`;
-        document.getElementById('dashSimAgentBubbleTitle').textContent = `${currentAgentConfig.agentName} • PairDesk`;
-      } catch (e) {
-        console.error('Error loading dashboard data:', e);
+    window.requestNewQr = async function() {
+      if (window.sfx) sfx.playSwitch();
+      await loadDashboardData();
+      const wrapper = document.getElementById('dashQrWrapper');
+      if (wrapper && !wrapper.classList.contains('hidden')) {
+        await loadDashQr();
+      }
+    };
+
+    async function loadDashQr() {
+      const img = document.getElementById('dashQrImg');
+      const loading = document.getElementById('dashQrLoading');
+      const statusBox = document.getElementById('dashQrStatusBox');
+
+      img.classList.add('hidden');
+      loading.classList.remove('hidden');
+      if (statusBox) statusBox.classList.add('hidden');
+
+      let qrFound = false;
+      const customUrl = localStorage.getItem('pairdesk_engine_url') || '';
+      const endpoints = customUrl ? [customUrl + '/api/qr', '/api/qr'] : ['/api/qr'];
+
+      for (const ep of endpoints) {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 3500);
+          const res = await fetch(ep, { signal: controller.signal });
+          clearTimeout(timeoutId);
+
+          const contentType = res.headers.get('content-type') || '';
+          if (!contentType.includes('application/json')) continue;
+
+          const data = await res.json();
+          if (data && data.qrDataUrl) {
+            img.src = data.qrDataUrl;
+            img.classList.remove('hidden');
+            loading.classList.add('hidden');
+            qrFound = true;
+            break;
+          } else if (data && data.status === 'connected') {
+            loading.classList.add('hidden');
+            if (statusBox) {
+              statusBox.innerHTML = `
+                <i class="fa-solid fa-circle-check text-3xl text-emerald-400 mb-1"></i>
+                <h4 class="text-xs font-bold text-white">Device Connected</h4>
+                <p class="text-[10px] text-gray-400 mt-1">${data.userPhone ? '+' + data.userPhone : 'WhatsApp Active'}</p>
+              `;
+              statusBox.classList.remove('hidden');
+            }
+            qrFound = true;
+            break;
+          }
+        } catch(e) {}
+      }
+
+      if (!qrFound) {
+        loading.classList.add('hidden');
+        if (statusBox) {
+          statusBox.innerHTML = `
+            <i class="fa-solid fa-satellite-dish text-2xl text-emerald-400 mb-1"></i>
+            <h4 class="text-xs font-bold text-white">Engine Standby</h4>
+            <p class="text-[10px] text-gray-400 mt-1">Companion server offline or not linked.</p>
+            <div class="mt-2 flex gap-1 justify-center">
+              <button onclick="promptEngineUrl()" class="text-[9px] font-bold px-2 py-1 bg-emerald-500/20 text-emerald-400 rounded hover:bg-emerald-500/30">Set Engine URL</button>
+              <button onclick="loadDashQr()" class="text-[9px] font-semibold px-2 py-1 bg-gray-800 text-gray-300 rounded hover:bg-gray-700">Retry</button>
+            </div>
+          `;
+          statusBox.classList.remove('hidden');
+        }
       }
     }
+
+    window.disconnectDevice = async function() {
+      if (window.sfx) sfx.playClick();
+      if (!confirm('Disconnect linked WhatsApp device?')) return;
+      try {
+        await fetch('/api/logout', { method: 'POST' });
+      } catch(e) {}
+      currentAgentConfig.whatsappConnected = false;
+      currentAgentConfig.userPhone = null;
+      if (currentUser) {
+        try {
+          await setDoc(doc(db, 'users', currentUser.uid), {
+            whatsappConnected: false,
+            userPhone: null
+          }, { merge: true });
+        } catch(e) {}
+      }
+      loadDashboardData();
+    };
 
     window.saveDashKnowledge = async function(e) {
       e.preventDefault();
@@ -1377,12 +1619,14 @@
         }
       }
 
-      // Sync to local server
-      await fetch('/api/profile', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(currentAgentConfig)
-      });
+      // Sync to local server if available
+      try {
+        await fetch('/api/profile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(currentAgentConfig)
+        });
+      } catch(e) {}
 
       alert('Knowledge base saved to Cloud Firestore!');
       loadDashboardData();
@@ -1392,12 +1636,90 @@
       if (window.sfx) sfx.playSwitch();
       const st = document.getElementById('dashStatusSelect').value;
       currentAgentConfig.status = st;
-      await fetch('/api/profile', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ currentStatus: st })
-      });
+      if (currentUser) {
+        try {
+          await setDoc(doc(db, 'users', currentUser.uid), { status: st }, { merge: true });
+        } catch(e) {}
+      }
+      try {
+        await fetch('/api/profile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ currentStatus: st })
+        });
+      } catch(e) {}
     };
+
+    // Zero-Cost Client-Side AI Response Engine
+    function generateClientSideReply(userMessage, senderName, config) {
+      const text = (userMessage || '').toLowerCase().trim();
+      const name = senderName ? senderName.split(' ')[0] : 'there';
+      const owner = config.ownerName || 'the owner';
+      const agent = config.agentName || 'Alex';
+      const passNote = config.passMessageNote || `I'll make sure ${owner} sees your message as soon as they check in!`;
+      const work = config.workDetails || 'high-impact services and intelligent software';
+      const title = config.title || 'Executive Assistant';
+
+      // 1. Persona-specific intent recognition
+      if (config.persona === 'mechanic') {
+        if (text.includes('check engine') || text.includes('light') || text.includes('flash') || text.includes('warning')) {
+          if (text.includes('flash')) {
+            return `⚠️ URGENT ADVICE: If your check engine light is FLASHING, please pull over safely to prevent engine damage! Do not continue driving. Would you like our roadside assistance number?`;
+          }
+          return `A steady check engine light usually indicates an emissions or sensor fault. We can run a computerized OBD-II scan tomorrow morning. What vehicle do you drive?`;
+        }
+        if (text.includes('brake') || text.includes('oil') || text.includes('service') || text.includes('repair') || text.includes('price')) {
+          return `We provide full diagnostics, brake inspections, and synthetic oil services. Diagnostic scans start at $89. What symptoms are you experiencing?`;
+        }
+        if (text.includes('book') || text.includes('slot') || text.includes('appointment') || text.includes('drop off') || text.includes('tomorrow')) {
+          return `Got it! We have drop-off inspection slots available tomorrow at 8:30 AM and 11:00 AM. Which one works best for you?`;
+        }
+      } else if (config.persona === 'clinic') {
+        if (text.includes('appoint') || text.includes('slot') || text.includes('consult') || text.includes('doctor') || text.includes('visit')) {
+          return `Hello ${name}! Dr. Maya's consultation hours are 9:00 AM – 6:00 PM. We have appointments available tomorrow at 10:30 AM and 3:00 PM. Which time suits you?`;
+        }
+        if (text.includes('pain') || text.includes('fever') || text.includes('emergency') || text.includes('urgent')) {
+          return `If you are experiencing severe distress or a life-threatening emergency, please visit the nearest hospital emergency room immediately or dial 911/112. For clinic consultation, I can notify the doctor right now.`;
+        }
+      } else if (config.persona === 'realestate') {
+        if (text.includes('buy') || text.includes('rent') || text.includes('sell') || text.includes('price') || text.includes('property')) {
+          return `Hi ${name}! We have several verified residential and commercial properties available. What is your preferred neighborhood and budget range?`;
+        }
+      }
+
+      // 2. Relay / Leave a Message Intent
+      if (
+        text.includes('tell him') || text.includes('tell her') || text.includes('tell ') ||
+        text.includes('let him know') || text.includes('let them know') || text.includes('message') ||
+        text.includes('call me') || text.includes('urgent') || text.includes('meeting') ||
+        text.includes('project') || text.includes('proposal') || text.includes('ask')
+      ) {
+        return `Got it, ${name}! 👍 I've saved your note in ${owner}'s priority inbox:\n\n"${userMessage}"\n\n${passNote}`;
+      }
+
+      // 3. Greetings
+      if (text.match(/^(hi|hello|hey|hola|namaste|yo|morning|good morning|afternoon|evening)(\s+.*)?$/i)) {
+        return `Hey ${name}! 👋\n\n${owner} is currently unavailable. I'm ${agent}, their ${title}.\n\nFeel free to ask questions about our work, or leave a note and I will pass it directly to ${owner}!`;
+      }
+
+      // 4. Work / What do you do
+      if (text.includes('what do') || text.includes('work') || text.includes('service') || text.includes('help') || text.includes('about')) {
+        return `${owner} specializes in:\n💼 ${work}\n\nLet me know what you need or leave a proposal, and I'll notify ${owner} right away!`;
+      }
+
+      // 5. Availability / Where is owner
+      if (text.includes('where is') || text.includes('available') || text.includes('free') || text.includes('online')) {
+        return `${owner} is currently focused on deep work and away from their phone.\n\nI am logging all messages. Would you like me to leave them an urgent note?`;
+      }
+
+      // 6. Gratitude
+      if (text.includes('thanks') || text.includes('thank you') || text.includes('great') || text.includes('awesome')) {
+        return `You're very welcome, ${name}! Have a fantastic day ahead! ✨`;
+      }
+
+      // 7. General Fallback
+      return `Understood! I've logged this message for ${owner} and will make sure they review it as soon as they check in. Anything else you'd like me to add?`;
+    }
 
     window.handleDashSimSend = async function(e) {
       e.preventDefault();
@@ -1424,35 +1746,49 @@
 
       document.getElementById('dashSimTyping').classList.remove('hidden');
 
+      let replyText = '';
       try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 2000);
         const res = await fetch('/api/simulate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: text, senderName: sender })
+          body: JSON.stringify({ message: text, senderName: sender }),
+          signal: controller.signal
         });
-        const data = await res.json();
-        document.getElementById('dashSimTyping').classList.add('hidden');
-        if (window.sfx) sfx.playNotification();
+        clearTimeout(timeoutId);
+        const contentType = res.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          const data = await res.json();
+          replyText = data.text;
+        }
+      } catch (err) {}
 
-        const aiBubble = document.createElement('div');
-        aiBubble.className = 'flex justify-start';
-        aiBubble.innerHTML = `
-          <div class="bubble-in px-4 py-2.5 max-w-md text-sm shadow">
-            <div class="text-[11px] font-semibold text-emerald-400 mb-1">${escapeHtml(currentAgentConfig.agentName)} • PairDesk</div>
-            ${escapeHtml(data.text).replace(/\\n/g, '<br>')}
-            <div class="text-[10px] text-gray-400 text-right mt-1">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
-          </div>
-        `;
-        box.appendChild(aiBubble);
-        box.scrollTop = box.scrollHeight;
-      } catch (err) {
-        document.getElementById('dashSimTyping').classList.add('hidden');
-        console.error('Simulator error:', err);
+      if (!replyText) {
+        await new Promise(r => setTimeout(r, 600));
+        replyText = generateClientSideReply(text, sender, currentAgentConfig);
       }
+
+      document.getElementById('dashSimTyping').classList.add('hidden');
+      if (window.sfx) sfx.playNotification();
+
+      const aiBubble = document.createElement('div');
+      aiBubble.className = 'flex justify-start';
+      aiBubble.innerHTML = `
+        <div class="bubble-in px-4 py-2.5 max-w-md text-sm shadow">
+          <div class="text-[11px] font-semibold text-emerald-400 mb-1">${escapeHtml(currentAgentConfig.agentName)} • PairDesk</div>
+          ${escapeHtml(replyText).replace(/\n/g, '<br>')}
+          <div class="text-[10px] text-gray-400 text-right mt-1">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+        </div>
+      `;
+      box.appendChild(aiBubble);
+      box.scrollTop = box.scrollHeight;
     };
 
     window.resetDashSim = async function() {
-      await fetch('/api/simulate/reset', { method: 'POST' });
+      try {
+        await fetch('/api/simulate/reset', { method: 'POST' });
+      } catch(e) {}
       document.getElementById('dashSimMessages').innerHTML = `
         <div class="text-center my-1">
           <span class="text-[10px] bg-[#182229] text-gray-400 px-3 py-1 rounded-md border border-gray-800">
@@ -1463,40 +1799,46 @@
     };
 
     async function fetchDashInbox() {
+      const container = document.getElementById('dashInboxList');
+      let list = [];
       try {
-        const res = await fetch('/api/messages');
-        const list = await res.json();
-        const container = document.getElementById('dashInboxList');
-        document.getElementById('dashInboxCount').textContent = list.length;
-
-        if (!list || list.length === 0) {
-          container.innerHTML = `
-            <div class="text-center py-12 text-gray-500">
-              <i class="fa-solid fa-inbox text-3xl mb-2 text-gray-600"></i>
-              <p class="text-xs">No pending messages in your inbox.</p>
-            </div>
-          `;
-          return;
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 2000);
+        const res = await fetch('/api/messages', { signal: controller.signal });
+        clearTimeout(timeoutId);
+        const contentType = res.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          list = await res.json();
         }
+      } catch (e) {}
 
-        container.innerHTML = list.map(m => `
-          <div class="p-4 bg-[#142028] rounded-xl border border-gray-800 space-y-2">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span class="font-bold text-white text-xs">${escapeHtml(m.senderName)}</span>
-                <span class="text-[11px] text-gray-400">(${escapeHtml(m.sender)})</span>
-                ${m.status === 'unread' ? '<span class="text-[9px] bg-amber-500 text-black font-bold px-1.5 py-0.2 rounded">NEW</span>' : ''}
-              </div>
-              <span class="text-[10px] text-gray-500">${new Date(m.timestamp).toLocaleTimeString()}</span>
-            </div>
-            <div class="text-xs text-gray-200 bg-[#0c1418] p-2.5 rounded border border-gray-800">
-              "${escapeHtml(m.originalMessage)}"
-            </div>
+      document.getElementById('dashInboxCount').textContent = list.length;
+      if (!list || list.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 text-gray-500">
+            <i class="fa-solid fa-inbox text-3xl mb-2 text-gray-600"></i>
+            <p class="text-xs">No pending messages in your inbox.</p>
+            <p class="text-[10px] text-gray-600 mt-1">When contacts leave urgent notes via WhatsApp or the simulator, they appear here.</p>
           </div>
-        `).join('');
-      } catch (e) {
-        console.error('Error fetching inbox:', e);
+        `;
+        return;
       }
+
+      container.innerHTML = list.map(m => `
+        <div class="p-4 bg-[#142028] rounded-xl border border-gray-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-white text-xs">${escapeHtml(m.senderName)}</span>
+              <span class="text-[11px] text-gray-400">(${escapeHtml(m.sender)})</span>
+              ${m.status === 'unread' ? '<span class="text-[9px] bg-amber-500 text-black font-bold px-1.5 py-0.2 rounded">NEW</span>' : ''}
+            </div>
+            <span class="text-[10px] text-gray-500">${new Date(m.timestamp).toLocaleTimeString()}</span>
+          </div>
+          <div class="text-xs text-gray-200 bg-[#0c1418] p-2.5 rounded border border-gray-800">
+            "${escapeHtml(m.originalMessage)}"
+          </div>
+        </div>
+      `).join('');
     }
 
     // ================================================================
@@ -1551,31 +1893,52 @@
 
       document.getElementById('demoTypingIndicator').classList.remove('hidden');
 
+      let replyText = '';
       try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 2000);
         const res = await fetch('/api/simulate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: text, senderName: sender })
+          body: JSON.stringify({ message: text, senderName: sender }),
+          signal: controller.signal
         });
-        const data = await res.json();
-        document.getElementById('demoTypingIndicator').classList.add('hidden');
-        if (window.sfx) sfx.playNotification();
+        clearTimeout(timeoutId);
+        const contentType = res.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          const data = await res.json();
+          replyText = data.text;
+        }
+      } catch (err) {}
 
+      if (!replyText) {
+        await new Promise(r => setTimeout(r, 600));
         const tmpl = PERSONA_TEMPLATES[activeDemoPersona];
-        const aiBubble = document.createElement('div');
-        aiBubble.className = 'flex justify-start';
-        aiBubble.innerHTML = `
-          <div class="bubble-in px-4 py-2.5 max-w-md text-sm shadow">
-            <div class="text-[11px] font-semibold text-emerald-400 mb-1">${escapeHtml(tmpl.agentName)} • PairDesk</div>
-            ${escapeHtml(data.text).replace(/\\n/g, '<br>')}
-            <div class="text-[10px] text-gray-400 text-right mt-1">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
-          </div>
-        `;
-        box.appendChild(aiBubble);
-        box.scrollTop = box.scrollHeight;
-      } catch (err) {
-        document.getElementById('demoTypingIndicator').classList.add('hidden');
+        replyText = generateClientSideReply(text, sender, {
+          persona: activeDemoPersona,
+          agentName: tmpl.agentName,
+          ownerName: 'the team',
+          title: tmpl.title,
+          workDetails: tmpl.work,
+          passMessageNote: tmpl.passNote
+        });
       }
+
+      document.getElementById('demoTypingIndicator').classList.add('hidden');
+      if (window.sfx) sfx.playNotification();
+
+      const tmpl = PERSONA_TEMPLATES[activeDemoPersona];
+      const aiBubble = document.createElement('div');
+      aiBubble.className = 'flex justify-start';
+      aiBubble.innerHTML = `
+        <div class="bubble-in px-4 py-2.5 max-w-md text-sm shadow">
+          <div class="text-[11px] font-semibold text-emerald-400 mb-1">${escapeHtml(tmpl.agentName)} • PairDesk</div>
+          ${escapeHtml(replyText).replace(/\n/g, '<br>')}
+          <div class="text-[10px] text-gray-400 text-right mt-1">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+        </div>
+      `;
+      box.appendChild(aiBubble);
+      box.scrollTop = box.scrollHeight;
     };
 
     window.resetDemoChat = function() {

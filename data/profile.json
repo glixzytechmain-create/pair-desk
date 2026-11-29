@@ -1,28 +1,28 @@
 {
-  "name": "Priyank",
-  "title": "Engineer & Builder",
-  "bio": "Passionate about building intelligent software, AI agents, and high-impact applications. Deeply interested in tech, development, and system architectures.",
-  "workDetails": "Currently working on AI agent workflows, software development, full-stack applications, and tech innovations. Usually active during day/evening hours.",
+  "name": "Executive Partner",
+  "title": "Founder & Professional (PairDesk)",
+  "bio": "Building intelligent workflows, customer success pipelines, and high-impact services.",
+  "workDetails": "Working on product architecture, business operations, client engagements, and tech innovations.",
   "currentStatus": "online",
-  "statusMessage": "Currently in flow / focused on building. May take a little longer to respond personally.",
+  "statusMessage": "Currently in flow / focused on deep work. May take a little longer to respond personally.",
   "replyDelaySeconds": 10,
-  "passMessageNote": "I'll make sure Priyank sees your message as soon as he checks his phone!",
+  "passMessageNote": "I'll make sure they see your message as soon as they check in!",
   "faqs": [
     {
-      "question": "Where is Priyank?",
-      "answer": "Priyank is currently away or occupied with deep work, but I am keeping track of all messages."
+      "question": "Where is the owner?",
+      "answer": "The owner is currently away or occupied with deep work, but I am keeping track of all incoming inquiries."
     },
     {
-      "question": "When will he reply?",
-      "answer": "Priyank usually checks his WhatsApp as soon as he takes a break or finishes his current task."
+      "question": "When will they reply?",
+      "answer": "Messages are checked frequently throughout the day as soon as tasks are completed."
     },
     {
       "question": "Can I leave a message?",
-      "answer": "Yes absolutely! Please send over your message, request, or proposal, and I will record it in his prioritized inbox."
+      "answer": "Yes absolutely! Please send over your message, request, or proposal, and I will record it in the prioritized inbox."
     },
     {
       "question": "Is it urgent?",
-      "answer": "If it is urgent, please write \"URGENT\" in your message so I can highlight it at the very top of his priority list!"
+      "answer": "If it is urgent, please write \"URGENT\" in your message so I can highlight it at the very top of the priority list!"
     }
   ],
   "geminiApiKey": "",
