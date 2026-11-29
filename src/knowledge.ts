@@ -39,67 +39,80 @@ const DEFAULT_PROFILE: UserProfile = {
 };
 
 class KnowledgeManager {
-  private profile: UserProfile;
+  private profiles: Map<string, UserProfile> = new Map();
   // Ephemeral in-memory only — STRICT ZERO-CONVERSATION DATABASE STORAGE
-  private relayedMessages: RelayedMessage[] = [];
-  private chatHistories: Map<string, ChatMessage[]> = new Map();
+  private relayedMessages: Map<string, RelayedMessage[]> = new Map();
+  private chatHistories: Map<string, ChatMessage[]> = new Map(); // key: `${userId}:${remoteJid}`
 
   constructor() {
     this.ensureDataDir();
-    this.profile = this.loadLocalProfile();
-    this.syncFromFirestore();
   }
 
   private ensureDataDir() {
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
+    const sessionsDir = path.join(DATA_DIR, 'sessions');
+    if (!fs.existsSync(sessionsDir)) {
+      fs.mkdirSync(sessionsDir, { recursive: true });
+    }
   }
 
-  private async syncFromFirestore() {
+  private getProfilePath(userId: string): string {
+    const safeUser = (userId || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const userDir = path.join(DATA_DIR, 'sessions', safeUser);
+    if (!fs.existsSync(userDir)) {
+      fs.mkdirSync(userDir, { recursive: true });
+    }
+    return path.join(userDir, 'profile.json');
+  }
+
+  public getProfile(userId: string = 'default'): UserProfile {
+    const cleanId = (userId || 'default').trim() || 'default';
+    if (this.profiles.has(cleanId)) {
+      return this.profiles.get(cleanId)!;
+    }
+
+    const pPath = this.getProfilePath(cleanId);
+    let loaded: UserProfile = { ...DEFAULT_PROFILE };
     try {
-      const remote = await loadProfileFromFirestore('priyank_default');
+      if (fs.existsSync(pPath)) {
+        const raw = fs.readFileSync(pPath, 'utf-8');
+        loaded = { ...DEFAULT_PROFILE, ...JSON.parse(raw) };
+      }
+    } catch (e) {}
+
+    this.profiles.set(cleanId, loaded);
+
+    // Sync from Firestore in background
+    loadProfileFromFirestore(cleanId).then(remote => {
       if (remote) {
-        this.profile = { ...this.profile, ...remote };
-        console.log('[PairDesk] Synced profile from Firebase Firestore.');
+        this.profiles.set(cleanId, { ...loaded, ...remote });
       }
-    } catch (err) {
-      console.warn('[PairDesk] Could not load from Firestore at startup:', err);
-    }
+    }).catch(() => {});
+
+    return loaded;
   }
 
-  private loadLocalProfile(): UserProfile {
-    try {
-      if (fs.existsSync(PROFILE_PATH)) {
-        const raw = fs.readFileSync(PROFILE_PATH, 'utf-8');
-        return { ...DEFAULT_PROFILE, ...JSON.parse(raw) };
-      }
-    } catch (err) {
-      console.error('[Knowledge] Error loading profile.json, using defaults:', err);
-    }
-    this.saveProfile(DEFAULT_PROFILE);
-    return DEFAULT_PROFILE;
-  }
+  public saveProfile(userId: string = 'default', newProfile: Partial<UserProfile>): UserProfile {
+    const cleanId = (userId || 'default').trim() || 'default';
+    const current = this.getProfile(cleanId);
+    const updated: UserProfile = { ...current, ...newProfile };
+    this.profiles.set(cleanId, updated);
 
-  public saveProfile(newProfile: Partial<UserProfile>): UserProfile {
-    this.profile = { ...this.profile, ...newProfile };
     try {
-      fs.writeFileSync(PROFILE_PATH, JSON.stringify(this.profile, null, 2), 'utf-8');
-      console.log('[Knowledge] Local profile updated successfully.');
+      const pPath = this.getProfilePath(cleanId);
+      fs.writeFileSync(pPath, JSON.stringify(updated, null, 2), 'utf-8');
     } catch (err) {
-      console.error('[Knowledge] Error writing profile.json:', err);
+      console.error(`[Knowledge:${cleanId}] Error writing profile.json:`, err);
     }
 
-    // Also sync knowledge base to Firestore (non-blocking)
-    saveProfileToFirestore('priyank_default', this.profile).catch((err) => {
-      console.warn('[Knowledge] Firestore sync error:', err);
+    // Sync to Firestore
+    saveProfileToFirestore(cleanId, updated).catch((err) => {
+      console.warn(`[Knowledge:${cleanId}] Firestore sync error:`, err);
     });
 
-    return this.profile;
-  }
-
-  public getProfile(): UserProfile {
-    return this.profile;
+    return updated;
   }
 
   /**
@@ -107,50 +120,60 @@ class KnowledgeManager {
    * Relayed messages exist ONLY in volatile RAM while the session is live.
    * Nothing is written to Firestore or any database table.
    */
-  public addRelayedMessage(item: Omit<RelayedMessage, 'id' | 'timestamp' | 'status'>): RelayedMessage {
+  public addRelayedMessage(userId: string = 'default', item: Omit<RelayedMessage, 'id' | 'timestamp' | 'status'>): RelayedMessage {
+    const cleanId = (userId || 'default').trim() || 'default';
     const newMessage: RelayedMessage = {
       ...item,
       id: 'msg_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
       timestamp: Date.now(),
       status: 'unread'
     };
-    this.relayedMessages.unshift(newMessage);
-    if (this.relayedMessages.length > 50) {
-      this.relayedMessages = this.relayedMessages.slice(0, 50);
+    const list = this.relayedMessages.get(cleanId) || [];
+    list.unshift(newMessage);
+    if (list.length > 50) {
+      list.length = 50;
     }
+    this.relayedMessages.set(cleanId, list);
     return newMessage;
   }
 
-  public getRelayedMessages(): RelayedMessage[] {
-    return this.relayedMessages;
+  public getRelayedMessages(userId: string = 'default'): RelayedMessage[] {
+    const cleanId = (userId || 'default').trim() || 'default';
+    return this.relayedMessages.get(cleanId) || [];
   }
 
-  public markRelayedMessageStatus(id: string, status: 'unread' | 'read' | 'replied') {
-    const msg = this.relayedMessages.find(m => m.id === id);
+  public markRelayedMessageStatus(userId: string = 'default', id: string, status: 'unread' | 'read' | 'replied') {
+    const list = this.getRelayedMessages(userId);
+    const msg = list.find(m => m.id === id);
     if (msg) {
       msg.status = status;
     }
   }
 
-  public deleteRelayedMessage(id: string) {
-    this.relayedMessages = this.relayedMessages.filter(m => m.id !== id);
+  public deleteRelayedMessage(userId: string = 'default', id: string) {
+    const cleanId = (userId || 'default').trim() || 'default';
+    const list = this.getRelayedMessages(cleanId).filter(m => m.id !== id);
+    this.relayedMessages.set(cleanId, list);
   }
 
-  public getChatHistory(remoteJid: string): ChatMessage[] {
-    return this.chatHistories.get(remoteJid) || [];
+  public getChatHistory(userId: string = 'default', remoteJid: string): ChatMessage[] {
+    const cleanId = (userId || 'default').trim() || 'default';
+    return this.chatHistories.get(`${cleanId}:${remoteJid}`) || [];
   }
 
-  public addChatMessage(remoteJid: string, message: ChatMessage) {
-    const list = this.getChatHistory(remoteJid);
+  public addChatMessage(userId: string = 'default', remoteJid: string, message: ChatMessage) {
+    const cleanId = (userId || 'default').trim() || 'default';
+    const list = this.getChatHistory(cleanId, remoteJid);
     list.push(message);
     if (list.length > 10) {
       list.shift(); // keep ephemeral memory small
     }
-    this.chatHistories.set(remoteJid, list);
+    this.chatHistories.set(`${cleanId}:${remoteJid}`, list);
   }
 
-  public clearChatHistory(remoteJid: string) {
-    this.chatHistories.delete(remoteJid);
+  public clearChatHistory(userId: string = 'default', remoteJid: string) {
+    const cleanId = (userId || 'default').trim() || 'default';
+    this.chatHistories.delete(`${cleanId}:${remoteJid}`);
   }
 }
 

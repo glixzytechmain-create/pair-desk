@@ -25,13 +25,15 @@ export class AiEngine {
     userMessage: string,
     senderName: string,
     senderJid: string,
-    isInitialGreeting: boolean = false
+    isInitialGreeting: boolean = false,
+    userId: string = 'default'
   ): Promise<{ text: string; messageRelayed: boolean }> {
-    const profile = knowledgeManager.getProfile();
-    const history = knowledgeManager.getChatHistory(senderJid);
+    const cleanId = (userId || 'default').trim() || 'default';
+    const profile = knowledgeManager.getProfile(cleanId);
+    const history = knowledgeManager.getChatHistory(cleanId, senderJid);
 
     // Record incoming user message
-    knowledgeManager.addChatMessage(senderJid, {
+    knowledgeManager.addChatMessage(cleanId, senderJid, {
       role: 'user',
       content: userMessage,
       timestamp: Date.now()
@@ -87,7 +89,7 @@ export class AiEngine {
     // Auto-record to Relayed Messages Inbox if user communicated something meaningful
     if (isRelayIntent || (!userMessage.toLowerCase().match(/^(hi|hello|hey|yo|ok|okay|cool|thanks|thank you)$/i) && userMessage.length > 10)) {
       messageRelayed = true;
-      knowledgeManager.addRelayedMessage({
+      knowledgeManager.addRelayedMessage(cleanId, {
         sender: senderJid,
         senderName: senderName || 'WhatsApp Contact',
         originalMessage: userMessage,
@@ -96,7 +98,7 @@ export class AiEngine {
     }
 
     // Record assistant reply in history
-    knowledgeManager.addChatMessage(senderJid, {
+    knowledgeManager.addChatMessage(cleanId, senderJid, {
       role: 'assistant',
       content: reply,
       timestamp: Date.now()

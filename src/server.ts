@@ -1,9 +1,16 @@
 import express, { Request, Response } from 'express';
 import cors from 'cors';
 import path from 'path';
-import { whatsappClient } from './whatsappClient';
+import { sessionManager } from './sessionManager';
 import { knowledgeManager } from './knowledge';
 import { aiEngine } from './aiEngine';
+
+function extractUserId(req: Request): string {
+  const headerId = req.headers['x-user-id'] as string;
+  const queryId = req.query.userId as string;
+  const bodyId = req.body?.userId as string;
+  return (headerId || queryId || bodyId || 'default').trim() || 'default';
+}
 
 export function createServer() {
   const app = express();
@@ -12,22 +19,28 @@ export function createServer() {
   app.use(express.json());
   app.use(express.static(path.resolve(process.cwd(), 'public')));
 
-  // Get status
-  app.get('/api/status', (_req: Request, res: Response) => {
+  // Get status for this user
+  app.get('/api/status', (req: Request, res: Response) => {
+    const userId = extractUserId(req);
+    const client = sessionManager.getOrCreateSession(userId);
     res.json({
-      whatsapp: whatsappClient.getConnectionState(),
-      profile: knowledgeManager.getProfile(),
-      unreadCount: knowledgeManager.getRelayedMessages().filter(m => m.status === 'unread').length
+      userId,
+      whatsapp: client.getConnectionState(),
+      profile: knowledgeManager.getProfile(userId),
+      unreadCount: knowledgeManager.getRelayedMessages(userId).filter(m => m.status === 'unread').length
     });
   });
 
-  // Get current QR code
-  app.get('/api/qr', (_req: Request, res: Response) => {
-    const state = whatsappClient.getConnectionState();
+  // Get current QR code for this user
+  app.get('/api/qr', (req: Request, res: Response) => {
+    const userId = extractUserId(req);
+    const client = sessionManager.getOrCreateSession(userId);
+    const state = client.getConnectionState();
     if (state.status === 'disconnected' && !state.qrDataUrl) {
-      whatsappClient.startConnection();
+      client.startConnection();
     }
     res.json({
+      userId,
       status: state.status,
       qrDataUrl: state.qrDataUrl,
       userPhone: state.userPhone,
@@ -36,33 +49,39 @@ export function createServer() {
   });
 
   // Get & update profile
-  app.get('/api/profile', (_req: Request, res: Response) => {
-    res.json(knowledgeManager.getProfile());
+  app.get('/api/profile', (req: Request, res: Response) => {
+    const userId = extractUserId(req);
+    res.json(knowledgeManager.getProfile(userId));
   });
 
   app.post('/api/profile', (req: Request, res: Response) => {
-    const updated = knowledgeManager.saveProfile(req.body);
+    const userId = extractUserId(req);
+    const updated = knowledgeManager.saveProfile(userId, req.body);
     res.json({ success: true, profile: updated });
   });
 
   // Relayed messages inbox
-  app.get('/api/messages', (_req: Request, res: Response) => {
-    res.json(knowledgeManager.getRelayedMessages());
+  app.get('/api/messages', (req: Request, res: Response) => {
+    const userId = extractUserId(req);
+    res.json(knowledgeManager.getRelayedMessages(userId));
   });
 
   app.patch('/api/messages/:id', (req: Request, res: Response) => {
+    const userId = extractUserId(req);
     const { status } = req.body;
-    knowledgeManager.markRelayedMessageStatus(req.params.id as string, status);
+    knowledgeManager.markRelayedMessageStatus(userId, req.params.id as string, status);
     res.json({ success: true });
   });
 
   app.delete('/api/messages/:id', (req: Request, res: Response) => {
-    knowledgeManager.deleteRelayedMessage(req.params.id as string);
+    const userId = extractUserId(req);
+    knowledgeManager.deleteRelayedMessage(userId, req.params.id as string);
     res.json({ success: true });
   });
 
   // Simulator endpoint: test conversation directly from browser
   app.post('/api/simulate', async (req: Request, res: Response) => {
+    const userId = extractUserId(req);
     const { message, senderName } = req.body;
     if (!message) {
       return res.status(400).json({ error: 'message is required' });
@@ -73,7 +92,8 @@ export function createServer() {
         message,
         senderName || 'Web Tester',
         'simulator@whatsapp.net',
-        false
+        false,
+        userId
       );
       res.json(response);
     } catch (err: any) {
@@ -82,32 +102,38 @@ export function createServer() {
   });
 
   // Reset simulator history
-  app.post('/api/simulate/reset', (_req: Request, res: Response) => {
-    knowledgeManager.clearChatHistory('simulator@whatsapp.net');
+  app.post('/api/simulate/reset', (req: Request, res: Response) => {
+    const userId = extractUserId(req);
+    knowledgeManager.clearChatHistory(userId, 'simulator@whatsapp.net');
     res.json({ success: true });
   });
 
   // Reconnect / start connection
-  app.post('/api/reconnect', async (_req: Request, res: Response) => {
-    await whatsappClient.startConnection();
-    res.json({ success: true, state: whatsappClient.getConnectionState() });
+  app.post('/api/reconnect', async (req: Request, res: Response) => {
+    const userId = extractUserId(req);
+    const client = sessionManager.getOrCreateSession(userId);
+    await client.startConnection();
+    res.json({ success: true, state: client.getConnectionState() });
   });
 
   // Disconnect / logout
-  app.post('/api/logout', async (_req: Request, res: Response) => {
-    await whatsappClient.logout();
+  app.post('/api/logout', async (req: Request, res: Response) => {
+    const userId = extractUserId(req);
+    await sessionManager.logout(userId);
     res.json({ success: true });
   });
 
   // Reset pairing session & pre-keys for fresh QR scan
-  app.post('/api/clear-session', async (_req: Request, res: Response) => {
-    await whatsappClient.clearSession();
-    res.json({ success: true, message: 'Session cleared. Fresh QR code initializing.' });
+  app.post('/api/clear-session', async (req: Request, res: Response) => {
+    const userId = extractUserId(req);
+    await sessionManager.clearSession(userId);
+    res.json({ success: true, message: `Session cleared for user ${userId}. Fresh QR code initializing.` });
   });
 
-  app.get('/api/reset-qr', async (_req: Request, res: Response) => {
-    await whatsappClient.clearSession();
-    res.json({ success: true, message: 'Fresh QR initializing.' });
+  app.get('/api/reset-qr', async (req: Request, res: Response) => {
+    const userId = extractUserId(req);
+    await sessionManager.clearSession(userId);
+    res.json({ success: true, message: `Fresh QR initializing for user ${userId}.` });
   });
 
   return app;

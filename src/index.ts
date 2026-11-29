@@ -11,7 +11,7 @@ process.on('unhandledRejection', (reason: any) => {
 });
 
 import { createServer } from './server';
-import { whatsappClient } from './whatsappClient';
+import { sessionManager } from './sessionManager';
 
 const PORT = process.env.PORT || 3005;
 
@@ -20,13 +20,13 @@ async function bootstrap() {
 
   app.listen(PORT, () => {
     console.log(`\n============================================================`);
-    console.log(`🚀 PairDesk WhatsApp AI Assistant is live!`);
+    console.log(`🚀 PairDesk Multi-Tenant Cloud Engine is live!`);
     console.log(`🌐 Web Dashboard: http://localhost:${PORT}`);
     console.log(`============================================================\n`);
   });
 
-  // Start WhatsApp connection
-  whatsappClient.startConnection();
+  // Re-connect any previously active registered user sessions
+  await sessionManager.initAllStoredSessions();
 }
 
 bootstrap().catch((err) => {

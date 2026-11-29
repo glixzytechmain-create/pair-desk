@@ -15,10 +15,9 @@ import { aiEngine } from './aiEngine';
 import { knowledgeManager } from './knowledge';
 import { WhatsAppConnectionState } from './types';
 
-const AUTH_DIR = path.resolve(process.cwd(), 'data/auth_info_baileys');
-
 export class WhatsAppClient {
   private sock: WASocket | null = null;
+  public readonly authDir: string;
   private connectionState: WhatsAppConnectionState = {
     status: 'disconnected',
     qrDataUrl: null,
@@ -33,13 +32,15 @@ export class WhatsAppClient {
   // Keeps track of chats where assistant already greeted
   private greetedChats: Set<string> = new Set();
 
-  constructor() {
+  constructor(public readonly userId: string = 'default') {
+    const safeUser = (userId || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
+    this.authDir = path.resolve(process.cwd(), 'data/sessions', safeUser, 'auth_info_baileys');
     this.ensureAuthDir();
   }
 
   private ensureAuthDir() {
-    if (!fs.existsSync(AUTH_DIR)) {
-      fs.mkdirSync(AUTH_DIR, { recursive: true });
+    if (!fs.existsSync(this.authDir)) {
+      fs.mkdirSync(this.authDir, { recursive: true });
     }
   }
 
@@ -48,7 +49,7 @@ export class WhatsAppClient {
   }
 
   public async clearSession() {
-    console.log('[WhatsApp] Resetting and clearing pairing session files...');
+    console.log(`[WhatsApp:${this.userId}] Resetting and clearing pairing session files...`);
     try {
       if (this.sock) {
         try {
@@ -56,9 +57,9 @@ export class WhatsAppClient {
         } catch (e) {}
         this.sock = null;
       }
-      if (fs.existsSync(AUTH_DIR)) {
-        fs.rmSync(AUTH_DIR, { recursive: true, force: true });
-        fs.mkdirSync(AUTH_DIR, { recursive: true });
+      if (fs.existsSync(this.authDir)) {
+        fs.rmSync(this.authDir, { recursive: true, force: true });
+        fs.mkdirSync(this.authDir, { recursive: true });
       }
       this.connectionState.status = 'disconnected';
       this.connectionState.qrDataUrl = null;
@@ -66,13 +67,16 @@ export class WhatsAppClient {
       this.connectionState.userPhone = null;
       this.connectionState.userName = null;
       setTimeout(() => this.startConnection(), 500);
+      this.connectionState.userPhone = null;
+      this.connectionState.userName = null;
+      setTimeout(() => this.startConnection(), 500);
     } catch (err) {
-      console.error('[WhatsApp] Error in clearSession:', err);
+      console.error(`[WhatsApp:${this.userId}] Error in clearSession:`, err);
     }
   }
 
   public async startConnection() {
-    console.log('[WhatsApp] Initializing WhatsApp connection...');
+    console.log(`[WhatsApp:${this.userId}] Initializing WhatsApp connection in ${this.authDir}...`);
     this.connectionState.status = 'connecting';
 
     try {
@@ -80,12 +84,12 @@ export class WhatsAppClient {
       try {
         const v = await fetchLatestBaileysVersion();
         version = v.version;
-        console.log(`[WhatsApp] Using latest WhatsApp Web protocol v${version.join('.')}`);
+        console.log(`[WhatsApp:${this.userId}] Using latest WhatsApp Web protocol v${version.join('.')}`);
       } catch (err) {
-        console.warn('[WhatsApp] Could not fetch latest WA version, using default Baileys version:', err);
+        console.warn(`[WhatsApp:${this.userId}] Could not fetch latest WA version, using default Baileys version:`, err);
       }
 
-      const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
+      const { state, saveCreds } = await useMultiFileAuthState(this.authDir);
 
       this.sock = makeWASocket({
         version,
@@ -108,36 +112,36 @@ export class WhatsAppClient {
 
         if (qr) {
           console.log('\n============================================================');
-          console.log('📱 SCAN THIS QR CODE IN WHATSAPP TO LINK PAIRDESK AI ASSISTANT:');
+          console.log(`📱 SCAN THIS QR CODE FOR USER [${this.userId}] TO LINK ASSISTANT:`);
           console.log('============================================================');
           qrcodeTerminal.generate(qr, { small: true });
-          console.log('Or view the QR code in your browser dashboard.\n');
+          console.log(`Or view the QR code in browser dashboard for user: ${this.userId}\n`);
 
           this.connectionState.status = 'waiting_qr';
           this.connectionState.qrRaw = qr;
           try {
             this.connectionState.qrDataUrl = await QRCode.toDataURL(qr, { margin: 2, scale: 8 });
           } catch (e) {
-            console.error('[WhatsApp] Failed to generate QR data URL:', e);
+            console.error(`[WhatsApp:${this.userId}] Failed to generate QR data URL:`, e);
           }
         }
 
         if (connection === 'close') {
           const statusCode = (lastDisconnect?.error as Boom)?.output?.statusCode;
           const isLoggedOut = statusCode === DisconnectReason.loggedOut;
-          console.log(`[WhatsApp] Connection closed (code: ${statusCode}). LoggedOut: ${isLoggedOut}`);
+          console.log(`[WhatsApp:${this.userId}] Connection closed (code: ${statusCode}). LoggedOut: ${isLoggedOut}`);
 
           this.connectionState.status = 'disconnected';
           this.connectionState.qrDataUrl = null;
           this.connectionState.qrRaw = null;
 
           if (statusCode === DisconnectReason.restartRequired) {
-            console.log('[WhatsApp] Handshake restart required. Reconnecting immediately...');
+            console.log(`[WhatsApp:${this.userId}] Handshake restart required. Reconnecting immediately...`);
             this.startConnection();
           } else if (isLoggedOut) {
-            console.log('[WhatsApp] Logged out. Clearing session files and generating fresh QR code...');
+            console.log(`[WhatsApp:${this.userId}] Logged out. Clearing session files and generating fresh QR code...`);
             try {
-              fs.rmSync(AUTH_DIR, { recursive: true, force: true });
+              fs.rmSync(this.authDir, { recursive: true, force: true });
             } catch (err) {}
             this.connectionState.userPhone = null;
             this.connectionState.userName = null;
@@ -145,18 +149,18 @@ export class WhatsAppClient {
           } else {
             // If connection closed before pairing finished, clean stale keys so next scan is fresh
             if (!this.connectionState.userPhone && statusCode === 428) {
-              console.log('[WhatsApp] Stale handshake detected. Refreshing auth keys for clean pairing...');
+              console.log(`[WhatsApp:${this.userId}] Stale handshake detected. Refreshing auth keys for clean pairing...`);
               try {
-                fs.rmSync(AUTH_DIR, { recursive: true, force: true });
+                fs.rmSync(this.authDir, { recursive: true, force: true });
               } catch (e) {}
             }
             setTimeout(() => this.startConnection(), 2000);
           }
         } else if (connection === 'open') {
-          console.log('[WhatsApp] 🎉 Connection successfully established!');
+          console.log(`[WhatsApp:${this.userId}] 🎉 Connection successfully established!`);
           const userJid = this.sock?.user?.id || '';
           const phone = userJid.split(':')[0] || userJid.split('@')[0];
-          const name = this.sock?.user?.name || knowledgeManager.getProfile().name || 'Owner';
+          const name = this.sock?.user?.name || knowledgeManager.getProfile(this.userId).name || 'Owner';
 
           this.connectionState.status = 'connected';
           this.connectionState.qrDataUrl = null;
@@ -165,7 +169,7 @@ export class WhatsAppClient {
           this.connectionState.userName = name;
           this.connectionState.lastConnectedAt = new Date().toISOString();
 
-          console.log(`[WhatsApp] Connected as: ${name} (+${phone})`);
+          console.log(`[WhatsApp:${this.userId}] Connected as: ${name} (+${phone})`);
         }
       });
 
@@ -209,9 +213,9 @@ export class WhatsAppClient {
           const senderName = m.pushName || 'WhatsApp Contact';
           console.log(`[WhatsApp] Incoming message from ${senderName} (${remoteJid}): "${text}"`);
 
-          const profile = knowledgeManager.getProfile();
+          const profile = knowledgeManager.getProfile(this.userId);
           if (!profile.autoReplyEnabled) {
-            console.log('[Assistant] Auto-reply is currently disabled in profile.');
+            console.log(`[Assistant:${this.userId}] Auto-reply is currently disabled in profile.`);
             continue;
           }
 
@@ -229,7 +233,7 @@ export class WhatsAppClient {
               : 2;
 
           console.log(
-            `[Assistant] Queuing AI reply in ${delaySeconds}s for ${senderName} (Status: ${profile.currentStatus})`
+            `[Assistant:${this.userId}] Queuing AI reply in ${delaySeconds}s for ${senderName} (Status: ${profile.currentStatus})`
           );
 
           const timeout = setTimeout(async () => {
@@ -245,7 +249,7 @@ export class WhatsAppClient {
         }
       });
     } catch (err) {
-      console.error('[WhatsApp] Connection error:', err);
+      console.error(`[WhatsApp:${this.userId}] Connection error:`, err);
       this.connectionState.status = 'disconnected';
     }
   }
@@ -254,7 +258,7 @@ export class WhatsAppClient {
     if (!this.sock) return;
 
     try {
-      console.log(`[Assistant] Timer expired without owner replying. AI Assistant stepping in for ${senderName}...`);
+      console.log(`[Assistant:${this.userId}] Timer expired without owner replying. AI Assistant stepping in for ${senderName}...`);
       
       const isInitial = !this.greetedChats.has(remoteJid);
       this.greetedChats.add(remoteJid);
@@ -267,26 +271,27 @@ export class WhatsAppClient {
         incomingText,
         senderName,
         remoteJid,
-        isInitial
+        isInitial,
+        this.userId
       );
 
       // Send the reply
       await this.sock.sendMessage(remoteJid, { text: replyText });
       await this.sock.sendPresenceUpdate('paused', remoteJid);
 
-      console.log(`[Assistant] Sent AI response to ${senderName} (${remoteJid}):\n${replyText}\n`);
+      console.log(`[Assistant:${this.userId}] Sent AI response to ${senderName} (${remoteJid}):\n${replyText}\n`);
 
       if (messageRelayed) {
-        console.log(`[Assistant] 📥 Message saved to Priority Relayed Inbox!`);
+        console.log(`[Assistant:${this.userId}] 📥 Message saved to Priority Relayed Inbox!`);
       }
     } catch (err) {
-      console.error('[Assistant] Failed to send AI reply:', err);
+      console.error(`[Assistant:${this.userId}] Failed to send AI reply:`, err);
     }
   }
 
   public async sendManualMessage(remoteJid: string, text: string) {
     if (!this.sock || this.connectionState.status !== 'connected') {
-      throw new Error('WhatsApp client is not connected');
+      throw new Error(`WhatsApp client for ${this.userId} is not connected`);
     }
     await this.sock.sendMessage(remoteJid, { text });
   }
@@ -297,15 +302,15 @@ export class WhatsAppClient {
         await this.sock.logout();
         this.sock = null;
       }
-      fs.rmSync(AUTH_DIR, { recursive: true, force: true });
+      if (fs.existsSync(this.authDir)) {
+        fs.rmSync(this.authDir, { recursive: true, force: true });
+      }
       this.connectionState.status = 'disconnected';
       this.connectionState.qrDataUrl = null;
       this.connectionState.userPhone = null;
       this.connectionState.userName = null;
     } catch (err) {
-      console.error('[WhatsApp] Error during logout:', err);
+      console.error(`[WhatsApp:${this.userId}] Error during logout:`, err);
     }
   }
 }
-
-export const whatsappClient = new WhatsAppClient();

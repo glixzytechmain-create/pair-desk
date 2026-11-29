@@ -1337,14 +1337,18 @@
 
     function getApiEndpoints(path) {
       const endpoints = [];
+      const uid = currentUser?.uid || '';
+      const sep = path.includes('?') ? '&' : '?';
+      const scopedPath = uid ? `${path}${sep}userId=${encodeURIComponent(uid)}` : path;
+
       // Primary: Same-domain relative endpoint routed via Firebase Hosting rewrite directly to Cloud Run
-      endpoints.push(path);
+      endpoints.push(scopedPath);
       // Secondary: Direct Cloud Run 24/7 endpoint (handles direct CORS if rewrite is warming up)
-      endpoints.push('https://pairdesk-engine-887666711124.us-central1.run.app' + path);
+      endpoints.push('https://pairdesk-engine-887666711124.us-central1.run.app' + scopedPath);
       // Tertiary: Custom user engine URL if specified
       const customUrl = localStorage.getItem('pairdesk_engine_url');
       if (customUrl) {
-        endpoints.push(customUrl.replace(/\/$/, '') + path);
+        endpoints.push(customUrl.replace(/\/$/, '') + scopedPath);
       }
       return endpoints;
     }
@@ -1411,7 +1415,10 @@
           const timeoutId = setTimeout(() => controller.abort(), 4000);
           const res = await fetch(ep, {
             signal: controller.signal,
-            headers: { 'Bypass-Tunnel-Reminder': 'true' }
+            headers: {
+              'Bypass-Tunnel-Reminder': 'true',
+              'x-user-id': currentUser?.uid || ''
+            }
           });
           clearTimeout(timeoutId);
 
@@ -1421,6 +1428,12 @@
           }
 
           const data = await res.json();
+          // Multi-tenant guard: Ignore if server data belongs to another user
+          if (data && data.userId && currentUser && data.userId !== currentUser.uid) {
+            console.warn('[PairDesk] Ignoring mismatched user QR data:', data.userId);
+            continue;
+          }
+
           if (data && data.qrDataUrl) {
             img.src = data.qrDataUrl;
             img.classList.remove('hidden');
@@ -1563,13 +1576,19 @@
             const timeoutId = setTimeout(() => controller.abort(), 3000);
             const res = await fetch(ep, {
               signal: controller.signal,
-              headers: { 'Bypass-Tunnel-Reminder': 'true' }
+              headers: {
+                'Bypass-Tunnel-Reminder': 'true',
+                'x-user-id': currentUser?.uid || ''
+              }
             });
             clearTimeout(timeoutId);
 
             const contentType = res.headers.get('content-type') || '';
             if (contentType.includes('application/json')) {
               const data = await res.json();
+              if (data && data.userId && currentUser && data.userId !== currentUser.uid) {
+                continue;
+              }
               if (data && data.whatsapp && data.whatsapp.status === 'connected' && data.whatsapp.userPhone) {
                 pill.textContent = 'Connected';
                 pill.className = 'text-[10px] px-2 py-0.5 rounded font-bold bg-emerald-500/20 text-emerald-400';
@@ -1582,6 +1601,17 @@
                   connBtn.onclick = window.disconnectDevice;
                 }
                 break;
+              } else {
+                pill.textContent = 'Not Linked';
+                pill.className = 'text-[10px] px-2 py-0.5 rounded font-bold bg-gray-700 text-gray-300';
+                phoneDisp.textContent = 'No Device Linked Yet';
+                currentAgentConfig.whatsappConnected = false;
+                currentAgentConfig.userPhone = null;
+                if (connBtn) {
+                  connBtn.innerHTML = '<i class="fa-solid fa-qrcode mr-1"></i> Connect Device';
+                  connBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition';
+                  connBtn.onclick = window.toggleDashQr;
+                }
               }
             }
           } catch(e) {}
@@ -1627,7 +1657,10 @@
           const timeoutId = setTimeout(() => controller.abort(), 3500);
           const res = await fetch(ep, {
             signal: controller.signal,
-            headers: { 'Bypass-Tunnel-Reminder': 'true' }
+            headers: {
+              'Bypass-Tunnel-Reminder': 'true',
+              'x-user-id': currentUser?.uid || ''
+            }
           });
           clearTimeout(timeoutId);
 
@@ -1635,6 +1668,9 @@
           if (!contentType.includes('application/json')) continue;
 
           const data = await res.json();
+          if (data && data.userId && currentUser && data.userId !== currentUser.uid) {
+            continue;
+          }
           if (data && data.qrDataUrl) {
             img.src = data.qrDataUrl;
             img.classList.remove('hidden');

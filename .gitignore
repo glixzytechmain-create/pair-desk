@@ -1,5 +1,7 @@
 node_modules/
 data/auth_info_baileys/
+data/sessions/
+.firebase/
 .env
 .DS_Store
 dist/
