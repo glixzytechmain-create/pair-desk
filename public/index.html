@@ -455,28 +455,28 @@
       <h2 class="text-2xl md:text-3xl font-extrabold text-white mt-1">Configure Your Autonomous PairDesk Agent</h2>
       
       <!-- Steps Indicator (5 Steps) -->
-      <div class="flex items-center justify-center gap-3 mt-6 flex-wrap">
-        <div class="flex items-center gap-1.5">
+      <div class="flex items-center justify-center gap-2 md:gap-3 mt-6 flex-wrap">
+        <div class="flex items-center gap-1.5 cursor-pointer hover:opacity-80 transition" onclick="goToOnboardStep(1)">
           <span id="stepBadge1" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold step-active">1</span>
           <span class="text-xs text-white font-medium">Purpose</span>
         </div>
-        <div class="w-6 h-0.5 bg-gray-800"></div>
-        <div class="flex items-center gap-1.5">
+        <div class="w-4 md:w-6 h-0.5 bg-gray-800"></div>
+        <div class="flex items-center gap-1.5 cursor-pointer hover:opacity-80 transition" onclick="goToOnboardStep(2)">
           <span id="stepBadge2" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-gray-800 text-gray-400">2</span>
           <span class="text-xs text-gray-400 font-medium">Persona</span>
         </div>
-        <div class="w-6 h-0.5 bg-gray-800"></div>
-        <div class="flex items-center gap-1.5">
+        <div class="w-4 md:w-6 h-0.5 bg-gray-800"></div>
+        <div class="flex items-center gap-1.5 cursor-pointer hover:opacity-80 transition" onclick="goToOnboardStep(3)">
           <span id="stepBadge3" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-gray-800 text-gray-400">3</span>
           <span class="text-xs text-gray-400 font-medium">Intro</span>
         </div>
-        <div class="w-6 h-0.5 bg-gray-800"></div>
-        <div class="flex items-center gap-1.5">
+        <div class="w-4 md:w-6 h-0.5 bg-gray-800"></div>
+        <div class="flex items-center gap-1.5 cursor-pointer hover:opacity-80 transition" onclick="goToOnboardStep(4)">
           <span id="stepBadge4" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-gray-800 text-gray-400">4</span>
-          <span class="text-xs text-gray-400 font-medium">Training</span>
+          <span class="text-xs text-gray-400 font-medium">AI Training</span>
         </div>
-        <div class="w-6 h-0.5 bg-gray-800"></div>
-        <div class="flex items-center gap-1.5">
+        <div class="w-4 md:w-6 h-0.5 bg-gray-800"></div>
+        <div class="flex items-center gap-1.5 cursor-pointer hover:opacity-80 transition" onclick="goToOnboardStep(5)">
           <span id="stepBadge5" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-gray-800 text-gray-400">5</span>
           <span class="text-xs text-gray-400 font-medium">Connect</span>
         </div>
@@ -526,10 +526,10 @@
 
       <div class="flex justify-between pt-4">
         <button onclick="goToOnboardStep(1)" class="px-5 py-2.5 rounded-xl bg-[#17242c] text-gray-300 font-semibold text-sm">
-          <i class="fa-solid fa-arrow-left mr-1"></i> Back
+          <i class="fa-solid fa-arrow-left mr-1"></i> Back to Purpose
         </button>
         <button onclick="goToOnboardStep(3)" class="px-6 py-2.5 rounded-xl wa-green wa-green-hover text-black font-bold text-sm transition">
-          Continue to Intro <i class="fa-solid fa-arrow-right ml-1"></i>
+          Continue to Step 3: Intro <i class="fa-solid fa-arrow-right ml-1"></i>
         </button>
       </div>
     </div>
@@ -537,8 +537,9 @@
     <!-- Step 3: Intro & Basic Details -->
     <div id="onboardStep3" class="hidden glass-card rounded-2xl p-8 space-y-6">
       <div class="text-center space-y-1">
+        <span class="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">Step 3 of 5</span>
         <h3 class="text-xl font-bold text-white">Introduce Yourself & Your Business</h3>
-        <p class="text-xs text-gray-400">Basic details to let your AI understand who it speaks on behalf of.</p>
+        <p class="text-xs text-gray-400">Basic details to let your AI understand who it speaks on behalf of before training.</p>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -572,35 +573,40 @@
 
       <div class="flex justify-between pt-4">
         <button onclick="goToOnboardStep(2)" class="px-5 py-2.5 rounded-xl bg-[#17242c] text-gray-300 font-semibold text-sm">
-          <i class="fa-solid fa-arrow-left mr-1"></i> Back
+          <i class="fa-solid fa-arrow-left mr-1"></i> Back to Persona
         </button>
-        <button onclick="proceedToIntroTraining()" class="px-6 py-2.5 rounded-xl wa-green wa-green-hover text-black font-bold text-sm transition flex items-center gap-2">
-          Continue to AI Training Chat <i class="fa-solid fa-arrow-right"></i>
+        <button onclick="proceedToIntroTraining()" class="px-6 py-2.5 rounded-xl wa-green wa-green-hover text-black font-bold text-sm transition flex items-center gap-2 shadow-md">
+          Save Intro & Start AI Training (Step 4) <i class="fa-solid fa-arrow-right"></i>
         </button>
       </div>
     </div>
 
-    <!-- Step 4: NEW Dynamic AI Training Chat -->
+    <!-- Step 4: Autonomous AI Training Interview -->
     <div id="onboardStep4" class="hidden glass-card rounded-2xl p-6 md:p-8 space-y-6">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-800 pb-4">
         <div>
-          <div class="flex items-center gap-2">
+          <span class="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">Step 4 of 5</span>
+          <div class="flex items-center gap-2 mt-0.5">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            <h3 class="text-lg font-bold text-white">✨ Interactive AI Training Interview</h3>
+            <h3 class="text-lg font-bold text-white">✨ Autonomous AI Training Interview</h3>
           </div>
-          <p class="text-xs text-gray-400 mt-0.5">Your AI is asking targeted questions to curate your custom knowledge base.</p>
+          <p class="text-xs text-gray-400 mt-0.5">Your AI is asking targeted questions based on your Intro to build your knowledge base.</p>
         </div>
 
-        <div class="flex items-center gap-3 bg-[#121c22] p-2 rounded-xl border border-gray-800 shrink-0">
-          <span class="text-xs font-semibold text-gray-300">Progress:</span>
-          <span id="obInterviewProgressText" class="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">
-            0 / 5 Answered
-          </span>
-          <span class="text-[10px] text-gray-400">(Min. 3 to launch)</span>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="retakeAiInterview()" class="text-xs py-1.5 px-3 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white border border-gray-700 transition flex items-center gap-1.5 shadow-sm" title="Clear interview chat and start over">
+            <i class="fa-solid fa-rotate-left text-emerald-400"></i> Retake Interview
+          </button>
+          <div class="flex items-center gap-2 bg-[#121c22] p-1.5 px-2.5 rounded-xl border border-gray-800 shrink-0">
+            <span class="text-xs font-semibold text-gray-300">Progress:</span>
+            <span id="obInterviewProgressText" class="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-lg border border-emerald-500/20">
+              0 / 5 Answered
+            </span>
+          </div>
         </div>
       </div>
 
-      <!-- Milestone 3-Question Unlock Alert Banner (Initially hidden) -->
+      <!-- Milestone 3-Question Unlock Alert Banner -->
       <div id="obInterviewUnlockBanner" class="hidden p-4 rounded-xl bg-gradient-to-r from-emerald-500/20 via-teal-500/15 to-emerald-500/20 border border-emerald-500/40 space-y-3 shadow-lg">
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div class="flex items-center gap-2 text-emerald-400 font-bold text-sm">
@@ -614,7 +620,7 @@
         </p>
         <div class="flex flex-col sm:flex-row gap-3 pt-1">
           <button type="button" onclick="finishInterviewAndProceed()" id="obUnlockProceedBtn" class="flex-1 py-2.5 px-4 rounded-xl wa-green wa-green-hover text-black font-extrabold text-xs shadow-md transition flex items-center justify-center gap-2">
-            <i class="fa-solid fa-sparkles"></i> Save Knowledge & Proceed to Connect ➔
+            <i class="fa-solid fa-sparkles"></i> Save Knowledge & Proceed to Connect (Step 5) ➔
           </button>
         </div>
       </div>
@@ -631,7 +637,12 @@
               <div class="text-[10px] text-emerald-400">● Interviewing in real-time</div>
             </div>
           </div>
-          <span class="text-[10px] text-gray-400 bg-[#121c22] px-2 py-0.5 rounded border border-gray-800">AI Knowledge Collection</span>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="retakeAiInterview()" class="text-[10px] text-gray-400 hover:text-white bg-[#121c22] px-2 py-1 rounded border border-gray-800 hover:border-gray-700 transition flex items-center gap-1">
+              <i class="fa-solid fa-rotate-left"></i> Restart
+            </button>
+            <span class="text-[10px] text-gray-400 bg-[#121c22] px-2 py-1 rounded border border-gray-800">AI Knowledge Collection</span>
+          </div>
         </div>
 
         <div id="obInterviewMessages" class="flex-1 p-4 space-y-3 overflow-y-auto wa-chat-bg">
@@ -651,35 +662,61 @@
       </div>
 
       <!-- Bottom Nav -->
-      <div class="flex items-center justify-between pt-2">
-        <button onclick="goToOnboardStep(3)" class="px-5 py-2.5 rounded-xl bg-[#17242c] text-gray-300 font-semibold text-xs transition">
-          <i class="fa-solid fa-arrow-left mr-1"></i> Back to Intro
-        </button>
+      <div class="flex items-center justify-between pt-2 flex-wrap gap-3">
+        <div class="flex items-center gap-2">
+          <button onclick="goToOnboardStep(3)" class="px-5 py-2.5 rounded-xl bg-[#17242c] hover:bg-gray-800 text-gray-300 font-semibold text-xs transition flex items-center gap-1.5">
+            <i class="fa-solid fa-arrow-left"></i> Back to Step 3 (Intro)
+          </button>
+          <button onclick="retakeAiInterview()" class="px-4 py-2.5 rounded-xl bg-[#17242c] hover:bg-gray-800 text-gray-400 hover:text-gray-200 font-medium text-xs transition flex items-center gap-1.5">
+            <i class="fa-solid fa-rotate-left text-emerald-400"></i> Retake Interview
+          </button>
+        </div>
 
         <button onclick="finishInterviewAndProceed()" id="obProceedBtnBottom" class="hidden px-6 py-2.5 rounded-xl wa-green wa-green-hover text-black font-extrabold text-xs shadow-md transition flex items-center gap-1.5">
-          <i class="fa-solid fa-sparkles"></i> Save & Proceed to Connect <i class="fa-solid fa-arrow-right ml-1"></i>
+          <i class="fa-solid fa-sparkles"></i> Save Knowledge & Proceed to Step 5 (Connect) <i class="fa-solid fa-arrow-right ml-1"></i>
         </button>
       </div>
     </div>
 
     <!-- Step 5: Channel Link (WhatsApp QR) -->
-    <div id="onboardStep5" class="hidden glass-card rounded-2xl p-8 space-y-6 text-center">
-      <h3 class="text-lg font-bold text-white">Link Your WhatsApp to PairDesk</h3>
-      <p class="text-xs text-gray-400 max-w-md mx-auto">
-        Scan the QR code below using your phone's WhatsApp to activate your 24/7 autonomous agent.
-      </p>
-
-      <div class="inline-block p-4 bg-white rounded-2xl shadow-xl border-4 border-emerald-500/20 my-2">
-        <img id="obQrImage" src="" alt="WhatsApp QR Code" class="w-56 h-56 object-contain hidden" />
-        <div id="obQrLoading" class="w-56 h-56 flex flex-col items-center justify-center text-gray-600">
-          <i class="fa-solid fa-circle-notch fa-spin text-3xl mb-2 text-emerald-600"></i>
-          <span class="text-xs font-semibold text-gray-700" id="obQrLoadingText">Connecting to WhatsApp Engine...</span>
+    <div id="onboardStep5" class="hidden glass-card rounded-2xl p-6 md:p-8 space-y-6">
+      <!-- Top Navigation & Edit Bar (Guaranteed Back Controls!) -->
+      <div class="flex flex-col sm:flex-row items-center justify-between pb-4 border-b border-gray-800 gap-3">
+        <button onclick="goToOnboardStep(4)" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#17242c] hover:bg-gray-800 text-gray-200 font-semibold text-xs transition flex items-center justify-center gap-2 border border-gray-700/80">
+          <i class="fa-solid fa-arrow-left text-emerald-400"></i> Back to Step 4 (AI Training)
+        </button>
+        
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+          <button onclick="goToOnboardStep(3)" class="text-xs px-3 py-2 rounded-xl bg-gray-800/80 hover:bg-gray-700 text-gray-300 hover:text-white border border-gray-700 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-pen-to-square text-amber-400"></i> Edit Intro Details
+          </button>
+          <button onclick="retakeAiInterviewFromConnect()" class="text-xs px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 transition flex items-center gap-1.5 font-medium">
+            <i class="fa-solid fa-rotate-left"></i> Retake AI Training Session
+          </button>
         </div>
-        <div id="obQrStatusBox" class="hidden w-56 h-56 flex flex-col items-center justify-center p-3 text-center"></div>
       </div>
 
-      <div id="obQrLiveBadge" class="text-[11px] text-emerald-400 font-semibold flex items-center justify-center gap-1.5">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Live QR Active (Auto-refreshing)
+      <div class="text-center space-y-1">
+        <span class="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">Step 5 of 5</span>
+        <h3 class="text-xl font-bold text-white">Link Your WhatsApp to PairDesk</h3>
+        <p class="text-xs text-gray-400 max-w-md mx-auto">
+          Scan the QR code below using your phone's WhatsApp to activate your 24/7 autonomous agent.
+        </p>
+      </div>
+
+      <div class="text-center">
+        <div class="inline-block p-4 bg-white rounded-2xl shadow-xl border-4 border-emerald-500/20 my-2">
+          <img id="obQrImage" src="" alt="WhatsApp QR Code" class="w-56 h-56 object-contain hidden" />
+          <div id="obQrLoading" class="w-56 h-56 flex flex-col items-center justify-center text-gray-600">
+            <i class="fa-solid fa-circle-notch fa-spin text-3xl mb-2 text-emerald-600"></i>
+            <span class="text-xs font-semibold text-gray-700" id="obQrLoadingText">Connecting to WhatsApp Engine...</span>
+          </div>
+          <div id="obQrStatusBox" class="hidden w-56 h-56 flex flex-col items-center justify-center p-3 text-center"></div>
+        </div>
+
+        <div id="obQrLiveBadge" class="text-[11px] text-emerald-400 font-semibold flex items-center justify-center gap-1.5 mt-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Live QR Active (Auto-refreshing)
+        </div>
       </div>
 
       <div class="flex justify-center items-center gap-2 max-w-xs mx-auto">
@@ -697,15 +734,20 @@
         <div>3. Point camera at this QR code</div>
       </div>
 
-      <div class="pt-2 flex justify-center gap-4">
-        <button onclick="goToOnboardStep(4)" class="px-5 py-2.5 rounded-xl bg-[#17242c] text-gray-300 font-semibold text-xs transition">
-          <i class="fa-solid fa-arrow-left mr-1"></i> Back to Training
-        </button>
-        <button onclick="navigateTo('dashboard')" class="px-6 py-2.5 rounded-xl wa-green wa-green-hover text-black font-bold text-xs transition">
-          <i class="fa-solid fa-arrow-right mr-1"></i> Open My Dashboard
+      <!-- Bottom Nav (Back Controls & Dashboard button) -->
+      <div class="pt-4 border-t border-gray-800 flex flex-col sm:flex-row justify-between items-center gap-3">
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <button onclick="goToOnboardStep(4)" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-[#17242c] hover:bg-gray-800 text-gray-300 font-semibold text-xs transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-arrow-left"></i> Back to Step 4 (AI Training)
+          </button>
+          <button onclick="retakeAiInterviewFromConnect()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-medium transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-rotate-left text-emerald-400"></i> Retake Interview
+          </button>
+        </div>
+        <button onclick="navigateTo('dashboard')" class="w-full sm:w-auto px-6 py-2.5 rounded-xl wa-green wa-green-hover text-black font-bold text-xs transition flex items-center justify-center gap-1.5 shadow-md">
+          Open My Dashboard <i class="fa-solid fa-arrow-right"></i>
         </button>
       </div>
-    </div>
     </div>
   </div>
 
@@ -782,6 +824,11 @@
           </div>
         </div>
       </div>
+
+      <!-- Launch Wizard / Retake Training Button -->
+      <button onclick="launchOnboardingWizard(4)" class="w-full py-2.5 px-3 rounded-xl bg-[#142028] hover:bg-[#1a2b36] text-gray-200 hover:text-white border border-gray-800 hover:border-emerald-500/40 font-semibold text-xs transition flex items-center justify-center gap-2 shadow-sm">
+        <i class="fa-solid fa-comments text-emerald-400"></i> Retake AI Training Session
+      </button>
 
       <!-- Zero-Knowledge Security Notice -->
       <div class="p-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/20 space-y-2 text-xs">
@@ -882,9 +929,14 @@
               <p class="text-xs text-gray-300">Answer 4 quick spot questions and our AI will automatically curate your persona, services & customized FAQs!</p>
             </div>
           </div>
-          <button type="button" onclick="openAiCurateModal()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl wa-green wa-green-hover text-black font-extrabold text-xs shadow-md transition flex items-center justify-center gap-2 shrink-0">
-            <i class="fa-solid fa-sparkles"></i> Auto-Curate with AI
-          </button>
+          <div class="flex items-center gap-2 w-full sm:w-auto shrink-0 flex-wrap">
+            <button type="button" onclick="launchOnboardingWizard(4)" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 font-bold text-xs shadow-md transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-comments text-emerald-400"></i> Retake AI Training Chat
+            </button>
+            <button type="button" onclick="openAiCurateModal()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl wa-green wa-green-hover text-black font-extrabold text-xs shadow-md transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-sparkles"></i> Auto-Curate with AI
+            </button>
+          </div>
         </div>
 
         <form onsubmit="saveDashKnowledge(event)" class="space-y-4">
@@ -1562,6 +1614,23 @@
         window.onboardQuestionCount = 1;
         if (progressEl) progressEl.textContent = 'Question 1 of 5';
       }
+    };
+
+    window.retakeAiInterview = async function() {
+      if (window.sfx) sfx.playSwitch();
+      await initiateOnboardTrainingChat();
+    };
+
+    window.retakeAiInterviewFromConnect = function() {
+      if (window.sfx) sfx.playSwitch();
+      goToOnboardStep(4);
+      initiateOnboardTrainingChat();
+    };
+
+    window.launchOnboardingWizard = function(step = 1) {
+      if (window.sfx) sfx.playSwitch();
+      navigateTo('onboarding');
+      goToOnboardStep(step);
     };
 
     function appendInterviewBubble(role, text) {
