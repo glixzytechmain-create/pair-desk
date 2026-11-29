@@ -3,588 +3,1602 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PairDesk — 24/7 AI Executive Assistant</title>
+  <title>PairDesk — 24/7 AI Executive Assistant for WhatsApp, Telegram & Instagram</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
   <style>
-    body { background-color: #0c1317; color: #e9edef; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body {
+      background-color: #080d11;
+      color: #e9edef;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
     .wa-green { background-color: #00a884; }
-    .wa-green-hover:hover { background-color: #06cf9c; }
+    .wa-green-hover:hover { background-color: #05c299; }
+    .neon-border { border: 1px solid rgba(0, 168, 132, 0.28); }
+    .neon-border-hover:hover { border-color: rgba(37, 211, 102, 0.6); box-shadow: 0 0 24px rgba(0, 168, 132, 0.25); }
+    .glass-card { background: rgba(17, 27, 33, 0.78); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.08); }
+    .glass-nav { background: rgba(8, 13, 17, 0.85); backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+    .glow-pill { background: radial-gradient(circle at 50% 0%, rgba(0, 168, 132, 0.18), transparent 70%); }
+    .gradient-text { background: linear-gradient(135deg, #ffffff 30%, #25d366 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
     .wa-chat-bg { background-color: #0b141a; background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0); background-size: 24px 24px; }
-    .bubble-in { background-color: #202c33; color: #e9edef; border-radius: 0 12px 12px 12px; }
-    .bubble-out { background-color: #005c4b; color: #e9edef; border-radius: 12px 0 12px 12px; }
-    .card-dark { background-color: #111b21; border: 1px solid #222e35; }
-    .input-dark { background-color: #202c33; border: 1px solid #2a3942; color: #e9edef; }
-    .input-dark:focus { border-color: #00a884; outline: none; }
+    .bubble-in { background-color: #202c33; color: #e9edef; border-radius: 0 14px 14px 14px; }
+    .bubble-out { background-color: #005c4b; color: #e9edef; border-radius: 14px 0 14px 14px; }
+    .input-dark { background-color: #17242c; border: 1px solid #2a3b47; color: #e9edef; transition: all 0.2s ease; }
+    .input-dark:focus { border-color: #00a884; outline: none; box-shadow: 0 0 0 2px rgba(0, 168, 132, 0.2); }
+    #bgCanvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: 0.65; }
+    .step-active { border-color: #00a884; background: rgba(0, 168, 132, 0.15); color: #25d366; }
+    .step-done { border-color: #25d366; background: #00a884; color: #ffffff; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col relative selection:bg-emerald-500 selection:text-black">
 
-  <!-- Top Navbar -->
-  <header class="card-dark border-b border-gray-800 px-6 py-4 flex items-center justify-between sticky top-0 z-50">
-    <div class="flex items-center space-x-3">
-      <div class="w-10 h-10 rounded-full wa-green flex items-center justify-center text-white text-xl shadow-lg">
-        <i class="fa-brands fa-whatsapp"></i>
+  <!-- Interactive Constellation Particle Canvas -->
+  <canvas id="bgCanvas"></canvas>
+
+  <!-- Sound Engine & VFX scripts -->
+  <script src="/sfx.js"></script>
+  <script src="/canvas-vfx.js"></script>
+
+  <!-- Top Global Navbar -->
+  <header class="glass-nav px-6 py-4 sticky top-0 z-50 flex items-center justify-between">
+    <div class="flex items-center space-x-3 cursor-pointer" onclick="navigateTo('landing')">
+      <div class="w-10 h-10 rounded-xl wa-green flex items-center justify-center text-white text-xl shadow-lg shadow-emerald-500/25">
+        <i class="fa-solid fa-robot"></i>
       </div>
       <div>
-        <h1 class="font-bold text-lg text-white flex items-center gap-2">
-          PairDesk
-          <span id="headerBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-yellow-500/20 text-yellow-400 font-medium">Checking...</span>
-          <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium"><i class="fa-solid fa-shield-halved mr-1"></i>Zero-Knowledge Privacy</span>
-        </h1>
-        <p class="text-xs text-gray-400">24/7 AI Executive Assistant • Connected to Firebase (<span class="text-emerald-400">studio-8863994191-eaf6e</span>)</p>
+        <div class="flex items-center gap-2">
+          <span class="font-extrabold text-xl text-white tracking-tight">PairDesk</span>
+          <span class="text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
+            Cloud 2.0
+          </span>
+        </div>
+        <p class="text-[11px] text-gray-400">24/7 AI Partner for WhatsApp, Telegram & Instagram</p>
       </div>
     </div>
 
-    <!-- Quick Status Selector -->
-    <div class="flex items-center space-x-4">
-      <div class="flex items-center gap-2 bg-[#202c33] px-3 py-1.5 rounded-lg border border-[#2a3942]">
-        <span class="text-xs text-gray-400">Priyank's Status:</span>
-        <select id="quickStatusSelect" onchange="updateQuickStatus()" class="bg-transparent text-sm font-semibold text-emerald-400 focus:outline-none cursor-pointer">
-          <option value="online" class="bg-[#111b21] text-emerald-400">🟢 Online (10s delay)</option>
-          <option value="busy" class="bg-[#111b21] text-amber-400">🟡 Busy / Deep Work (Instant AI)</option>
-          <option value="away" class="bg-[#111b21] text-blue-400">🔵 Away / Meeting (Instant AI)</option>
-          <option value="offline" class="bg-[#111b21] text-rose-400">🔴 Offline (Instant AI)</option>
-        </select>
+    <!-- Center Navigation Links (Visible on Landing Page) -->
+    <nav id="publicNav" class="hidden md:flex items-center space-x-6 text-sm font-medium text-gray-300">
+      <a href="#features" onclick="sfx.playClick()" class="hover:text-emerald-400 transition">Features</a>
+      <a href="#agents" onclick="sfx.playClick()" class="hover:text-emerald-400 transition">Pre-Trained Personas</a>
+      <a href="#pricing" onclick="sfx.playClick()" class="hover:text-emerald-400 transition">Pricing</a>
+      <a href="#privacy" onclick="sfx.playClick()" class="hover:text-emerald-400 transition flex items-center gap-1.5 text-emerald-400">
+        <i class="fa-solid fa-shield-halved text-xs"></i> Zero-Knowledge Privacy
+      </a>
+    </nav>
+
+    <!-- Right Controls: Audio SFX toggle & Auth Controls -->
+    <div class="flex items-center space-x-3 relative z-10">
+      <!-- SFX Mute/Unmute Toggle -->
+      <button onclick="toggleAudioSfx()" id="sfxBtn" title="Toggle Sound Effects" class="w-9 h-9 rounded-lg bg-[#142028] hover:bg-[#1f2f3a] text-gray-400 hover:text-emerald-400 flex items-center justify-center border border-gray-800 transition">
+        <i class="fa-solid fa-volume-high text-sm"></i>
+      </button>
+
+      <!-- Logged-Out Actions -->
+      <div id="loggedOutButtons" class="flex items-center space-x-2">
+        <button onclick="openAuthModal('login')" class="text-xs font-semibold text-gray-300 hover:text-white px-3.5 py-2 rounded-lg bg-[#142028] hover:bg-[#1d2d38] border border-gray-800 transition">
+          Log In
+        </button>
+        <button onclick="openAuthModal('signup')" class="text-xs font-bold text-black px-4 py-2 rounded-lg wa-green wa-green-hover shadow-md shadow-emerald-500/20 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-bolt"></i> Get Started Free
+        </button>
       </div>
 
-      <button onclick="fetchStatus()" class="text-xs bg-[#202c33] hover:bg-[#2a3942] text-gray-300 px-3 py-2 rounded-lg border border-[#2a3942] flex items-center gap-1.5">
-        <i class="fa-solid fa-arrows-rotate"></i> Refresh
-      </button>
+      <!-- Logged-In User Profile & Actions -->
+      <div id="loggedInControls" class="hidden flex items-center space-x-3">
+        <button onclick="navigateTo('dashboard')" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5">
+          <i class="fa-solid fa-table-columns"></i> Dashboard
+        </button>
+        <div class="flex items-center space-x-2 bg-[#142028] px-3 py-1.5 rounded-lg border border-gray-800">
+          <div class="w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center text-xs text-black font-bold" id="userAvatar">
+            P
+          </div>
+          <span class="text-xs text-gray-300 font-medium max-w-[120px] truncate" id="userEmailDisplay">user@pairdesk.ai</span>
+        </div>
+        <button onclick="handleSignOut()" title="Sign Out" class="w-8 h-8 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 flex items-center justify-center border border-rose-500/20 transition">
+          <i class="fa-solid fa-right-from-bracket text-xs"></i>
+        </button>
+      </div>
     </div>
   </header>
 
-  <!-- Main Grid Layout -->
-  <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+  <!-- ============================================================== -->
+  <!-- VIEW 1: LANDING PAGE (HOMEPAGE) -->
+  <!-- ============================================================== -->
+  <div id="viewLanding" class="relative z-10 flex-1">
 
-    <!-- Left Column: WhatsApp Pairing & Quick Controls (4 cols) -->
-    <div class="lg:col-span-4 space-y-6">
+    <!-- Hero Section -->
+    <section class="max-w-7xl mx-auto px-6 pt-16 pb-20 text-center relative">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-xs font-semibold mb-6 animate-pulse">
+        <i class="fa-solid fa-sparkles"></i> 24/7 AI Autonomous Gatekeeper • Runs While You Sleep
+      </div>
 
-      <!-- WhatsApp Connection Card -->
-      <div class="card-dark rounded-xl p-5 shadow-lg border border-[#222e35]">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="font-semibold text-white flex items-center gap-2">
-            <i class="fa-solid fa-qrcode text-emerald-400"></i> WhatsApp Linked Device
-          </h2>
-          <span id="connStatusPill" class="text-xs px-2 py-0.5 rounded font-medium bg-gray-700 text-gray-300">Disconnected</span>
+      <h1 class="text-4xl md:text-6xl lg:text-7xl font-extrabold text-white tracking-tight leading-tight max-w-5xl mx-auto">
+        Never Miss a Deal, Client, or Call on <span class="gradient-text">WhatsApp & Instagram</span> Again.
+      </h1>
+
+      <p class="text-base md:text-xl text-gray-400 max-w-2xl mx-auto mt-6 leading-relaxed">
+        PairDesk connects directly to your WhatsApp in 60 seconds. It answers when you're busy, diagnoses customer emergencies, collects vehicle & project details, and books appointments.
+      </p>
+
+      <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
+        <button onclick="openAuthModal('signup')" class="w-full sm:w-auto px-8 py-3.5 rounded-xl wa-green wa-green-hover text-black font-bold text-base shadow-xl shadow-emerald-500/30 transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+          <i class="fa-solid fa-qrcode"></i> Launch My AI Agent (Free)
+        </button>
+        <button onclick="scrollToSimulator()" class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#142028] hover:bg-[#1d2d38] text-white font-semibold text-base border border-gray-800 transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-play text-emerald-400"></i> Try Interactive Simulator
+        </button>
+      </div>
+
+      <!-- Trust Badges -->
+      <div class="mt-12 flex flex-wrap items-center justify-center gap-8 text-xs text-gray-400">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-lock text-emerald-400"></i> Zero-Knowledge: 0 Conversations Stored
+        </div>
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-stopwatch text-emerald-400"></i> 10-Second Delay (Human Always First)
+        </div>
+        <div class="flex items-center gap-2">
+          <i class="fa-brands fa-whatsapp text-emerald-400"></i> No Meta API Approval Needed
+        </div>
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-cloud text-emerald-400"></i> 100% Cloud Hosted on Firebase
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Interactive Preview Showcase -->
+    <section id="demoSection" class="max-w-6xl mx-auto px-6 pb-20">
+      <div class="glass-card rounded-2xl p-6 md:p-8 neon-border shadow-2xl relative overflow-hidden">
+        <div class="flex flex-col md:flex-row items-center justify-between gap-6 border-b border-gray-800 pb-6 mb-6">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-emerald-500 animate-ping"></span>
+              <span class="font-bold text-white text-lg">Interactive Live Simulator</span>
+              <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Try It Live Now</span>
+            </div>
+            <p class="text-xs text-gray-400 mt-1">See how PairDesk answers when you don't pick up within 10 seconds</p>
+          </div>
+
+          <!-- Pre-Trained Persona Switcher for Live Demo -->
+          <div class="flex items-center gap-2 bg-[#121c22] p-1.5 rounded-xl border border-gray-800">
+            <span class="text-xs text-gray-400 px-2 font-medium">Test Persona:</span>
+            <button onclick="switchDemoPersona('executive')" id="demoPersonaExec" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-500 text-black shadow">Executive</button>
+            <button onclick="switchDemoPersona('mechanic')" id="demoPersonaMech" class="text-xs font-semibold px-3 py-1.5 rounded-lg text-gray-400 hover:text-white">Auto Repair</button>
+            <button onclick="switchDemoPersona('clinic')" id="demoPersonaClinic" class="text-xs font-semibold px-3 py-1.5 rounded-lg text-gray-400 hover:text-white">Clinic</button>
+            <button onclick="switchDemoPersona('realestate')" id="demoPersonaReal" class="text-xs font-semibold px-3 py-1.5 rounded-lg text-gray-400 hover:text-white">Real Estate</button>
+          </div>
         </div>
 
-        <!-- QR Display Section -->
-        <div id="qrSection" class="text-center py-4">
-          <div class="inline-block p-3 bg-white rounded-xl shadow-md border-4 border-emerald-500/20 mb-3">
-            <img id="qrImage" src="" alt="Scan WhatsApp QR" class="w-56 h-56 object-contain hidden" />
-            <div id="qrLoading" class="w-56 h-56 flex flex-col items-center justify-center text-gray-500">
-              <i class="fa-solid fa-circle-notch fa-spin text-3xl mb-2 text-emerald-500"></i>
-              <span class="text-xs font-medium">Generating QR Code...</span>
+        <!-- Chat Frame -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-8 flex flex-col rounded-xl overflow-hidden border border-gray-800" style="height: 440px;">
+            <div class="bg-[#202c33] px-4 py-3 flex items-center justify-between border-b border-gray-800">
+              <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-full bg-emerald-600 flex items-center justify-center text-white text-sm" id="demoAvatarIcon">
+                  <i class="fa-solid fa-briefcase"></i>
+                </div>
+                <div>
+                  <div class="font-semibold text-sm text-white" id="demoAgentTitle">Alex (PairDesk Executive)</div>
+                  <div class="text-[11px] text-emerald-400">● 10-Second Auto-Guard Active</div>
+                </div>
+              </div>
+              <button onclick="resetDemoChat()" class="text-xs text-gray-400 hover:text-white bg-[#142028] px-2.5 py-1 rounded border border-gray-800">
+                <i class="fa-solid fa-rotate-right mr-1"></i> Reset
+              </button>
+            </div>
+
+            <div id="demoChatMessages" class="flex-1 p-4 space-y-3 overflow-y-auto wa-chat-bg">
+              <!-- Initial Welcome Bubble -->
+              <div class="flex justify-start">
+                <div class="bubble-in px-4 py-2.5 max-w-md text-sm shadow">
+                  <div class="text-[11px] font-semibold text-emerald-400 mb-1" id="demoAgentName">Alex • PairDesk</div>
+                  <span id="demoInitialMessage">Hey there! 👋 Priyank is currently away. I'm Alex, his executive assistant. How can I help you? I can answer questions about his work or pass an urgent note to him!</span>
+                  <div class="text-[10px] text-gray-400 text-right mt-1">Just now</div>
+                </div>
+              </div>
+            </div>
+
+            <div id="demoTypingIndicator" class="hidden px-4 py-1.5 text-xs text-gray-400 italic bg-[#0b141a]">
+              <i class="fa-solid fa-pen-nib fa-bounce mr-1 text-emerald-400"></i> PairDesk Agent is typing...
+            </div>
+
+            <!-- Demo Form -->
+            <form onsubmit="handleDemoSend(event)" class="bg-[#202c33] p-3 flex items-center space-x-2 border-t border-gray-800">
+              <input type="text" id="demoSenderName" value="Aditya" placeholder="Your Name" class="w-24 text-xs input-dark px-3 py-2 rounded-lg">
+              <input type="text" id="demoInput" placeholder="Try asking: 'Can you tell him to call me?' or 'What does he do?'" class="flex-1 text-sm input-dark px-4 py-2 rounded-lg">
+              <button type="submit" class="wa-green wa-green-hover text-black px-4 py-2 rounded-lg text-sm font-bold transition">
+                <i class="fa-solid fa-paper-plane mr-1"></i> Send
+              </button>
+            </form>
+          </div>
+
+          <!-- Feature Cards beside Demo -->
+          <div class="lg:col-span-4 space-y-4">
+            <div class="p-4 rounded-xl bg-[#121c22] border border-gray-800 space-y-2">
+              <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-bold text-sm">
+                10s
+              </div>
+              <h4 class="font-bold text-white text-sm">The 10-Second Grace Rule</h4>
+              <p class="text-xs text-gray-400 leading-relaxed">
+                When a contact texts you, PairDesk waits 10 seconds. If you reply personally from your phone, PairDesk cancels and stays silent. You remain 100% in control.
+              </p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-[#121c22] border border-gray-800 space-y-2">
+              <div class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold text-sm">
+                <i class="fa-solid fa-shield-halved"></i>
+              </div>
+              <h4 class="font-bold text-white text-sm">Zero-Knowledge Cloud Privacy</h4>
+              <p class="text-xs text-gray-400 leading-relaxed">
+                Unlike other bots, we never record customer chat logs to Firestore or disk. The context lives in volatile RAM and is erased after replying.
+              </p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-[#121c22] border border-gray-800 space-y-2">
+              <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center font-bold text-sm">
+                <i class="fa-solid fa-bolt"></i>
+              </div>
+              <h4 class="font-bold text-white text-sm">No API Key Required</h4>
+              <p class="text-xs text-gray-400 leading-relaxed">
+                Powered by our instant heuristic semantic engine. Works unlimited and free with zero third-party token meters.
+              </p>
             </div>
           </div>
-          <p class="text-xs text-gray-400 max-w-xs mx-auto">
-            1. Open WhatsApp on your phone<br>
-            2. Tap <strong>Linked Devices</strong> -> <strong>Link a Device</strong><br>
-            3. Point your camera at this QR code
+        </div>
+      </div>
+    </section>
+
+    <!-- Pre-Trained Personas Showcase -->
+    <section id="agents" class="max-w-7xl mx-auto px-6 py-20 border-t border-gray-800/60">
+      <div class="text-center max-w-3xl mx-auto mb-14">
+        <h2 class="text-3xl md:text-5xl font-extrabold text-white tracking-tight">
+          Pre-Trained AI Personas For <span class="gradient-text">Every Use Case</span>
+        </h2>
+        <p class="text-gray-400 text-sm md:text-base mt-4">
+          Select an out-of-the-box persona or customize your own in 30 seconds.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Card 1: Auto Repair (Axel Reel Persona) -->
+        <div class="glass-card rounded-2xl p-6 neon-border-hover transition space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg"><i class="fa-solid fa-wrench"></i></span>
+            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-300 font-semibold border border-amber-500/20">Viral Reel Persona</span>
+          </div>
+          <h3 class="font-bold text-white text-lg">Auto Repair & Garage Advisor</h3>
+          <p class="text-xs text-gray-400 leading-relaxed">
+            Handles late-night check engine light emergencies. Checks if light is flashing or solid, takes vehicle details (Make, Model, Year), and schedules drop-offs.
           </p>
+          <div class="bg-[#121c22] p-3 rounded-lg text-xs text-gray-300 border border-gray-800 italic">
+            "Is the check engine light solid or flashing? If flashing, please pull over safely to prevent engine damage..."
+          </div>
         </div>
 
-        <!-- Connected State -->
-        <div id="connectedSection" class="hidden text-center py-6">
-          <div class="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-3xl mx-auto mb-3">
-            <i class="fa-solid fa-circle-check"></i>
+        <!-- Card 2: Executive Assistant -->
+        <div class="glass-card rounded-2xl p-6 neon-border-hover transition space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-lg"><i class="fa-solid fa-user-tie"></i></span>
+            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 font-semibold border border-emerald-500/20">Personal Pro</span>
           </div>
-          <h3 class="font-bold text-white text-lg" id="connectedPhone">+91 ••••••••••</h3>
-          <p class="text-xs text-emerald-400 font-medium mb-4" id="connectedName">Active & Monitoring Chats</p>
-          <div class="text-xs text-gray-400 bg-[#202c33] p-3 rounded-lg text-left space-y-1 mb-4">
-            <div><i class="fa-solid fa-clock text-gray-500 mr-1.5"></i> Connected at: <span id="connectedTime" class="text-gray-300">-</span></div>
-            <div><i class="fa-solid fa-shield-halved text-gray-500 mr-1.5"></i> Session: Secure & Local</div>
+          <h3 class="font-bold text-white text-lg">Personal Executive Gatekeeper</h3>
+          <p class="text-xs text-gray-400 leading-relaxed">
+            For founders, executives, creators, and freelancers. Guards your focus time, explains current projects, takes prioritized notes, and relays messages.
+          </p>
+          <div class="bg-[#121c22] p-3 rounded-lg text-xs text-gray-300 border border-gray-800 italic">
+            "Priyank is currently in flow on a product launch. I've noted down your proposal and will notify him..."
           </div>
-          <button onclick="logoutDevice()" class="w-full text-xs text-rose-400 hover:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 py-2.5 rounded-lg border border-rose-500/20 font-medium">
-            <i class="fa-solid fa-right-from-bracket mr-1"></i> Disconnect / Unlink Device
+        </div>
+
+        <!-- Card 3: Clinic Receptionist -->
+        <div class="glass-card rounded-2xl p-6 neon-border-hover transition space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-lg"><i class="fa-solid fa-hospital-user"></i></span>
+            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 font-semibold border border-cyan-500/20">Healthcare</span>
+          </div>
+          <h3 class="font-bold text-white text-lg">Medical & Dental Clinic Desk</h3>
+          <p class="text-xs text-gray-400 leading-relaxed">
+            Shares consultation hours, answers clinic address/insurance questions, books appointments, and flags urgent patient inquiries.
+          </p>
+          <div class="bg-[#121c22] p-3 rounded-lg text-xs text-gray-300 border border-gray-800 italic">
+            "Doctor is seeing patients until 5 PM. Would you like a slot for tomorrow morning at 10:30 AM?"
+          </div>
+        </div>
+
+        <!-- Card 4: Real Estate Co-Pilot -->
+        <div class="glass-card rounded-2xl p-6 neon-border-hover transition space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center text-lg"><i class="fa-solid fa-building"></i></span>
+            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-purple-500/10 text-purple-300 font-semibold border border-purple-500/20">Real Estate</span>
+          </div>
+          <h3 class="font-bold text-white text-lg">Real Estate Showing Agent</h3>
+          <p class="text-xs text-gray-400 leading-relaxed">
+            Pre-qualifies buyers & tenants, asks for budget, preferred location, and schedules property viewings directly on the agent's calendar.
+          </p>
+          <div class="bg-[#121c22] p-3 rounded-lg text-xs text-gray-300 border border-gray-800 italic">
+            "Thanks for inquiring about the downtown penthouse. Are you looking to purchase within 30 days?"
+          </div>
+        </div>
+
+        <!-- Card 5: E-Commerce Store Support -->
+        <div class="glass-card rounded-2xl p-6 neon-border-hover transition space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="w-10 h-10 rounded-xl bg-pink-500/20 text-pink-400 flex items-center justify-center text-lg"><i class="fa-solid fa-cart-shopping"></i></span>
+            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-pink-500/10 text-pink-300 font-semibold border border-pink-500/20">Retail / D2C</span>
+          </div>
+          <h3 class="font-bold text-white text-lg">E-Commerce & Orders Support</h3>
+          <p class="text-xs text-gray-400 leading-relaxed">
+            Answers shipping timelines, return policies, size guides, and takes order tracking numbers to update customers instantly.
+          </p>
+          <div class="bg-[#121c22] p-3 rounded-lg text-xs text-gray-300 border border-gray-800 italic">
+            "Orders ship within 24 hours. Please send your Order # so I can track your delivery status!"
+          </div>
+        </div>
+
+        <!-- Card 6: Custom Persona Builder -->
+        <div class="glass-card rounded-2xl p-6 neon-border-hover transition space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center text-lg"><i class="fa-solid fa-sliders"></i></span>
+            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-300 font-semibold border border-blue-500/20">100% Custom</span>
+          </div>
+          <h3 class="font-bold text-white text-lg">Custom Agent Studio</h3>
+          <p class="text-xs text-gray-400 leading-relaxed">
+            Define your agent's name, personality, tone, operating hours, custom FAQs, and behavior rules from scratch.
+          </p>
+          <div class="bg-[#121c22] p-3 rounded-lg text-xs text-gray-300 border border-gray-800 italic">
+            "You have complete control over instructions, knowledge docs, and response templates."
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section id="pricing" class="max-w-6xl mx-auto px-6 py-20 border-t border-gray-800/60">
+      <div class="text-center max-w-2xl mx-auto mb-14">
+        <h2 class="text-3xl md:text-5xl font-extrabold text-white tracking-tight">
+          Simple, Transparent <span class="gradient-text">Pricing</span>
+        </h2>
+        <p class="text-gray-400 text-sm md:text-base mt-4">
+          Start for free. Upgrade when you need custom multi-channel capabilities.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <!-- Tier 1: Free -->
+        <div class="glass-card rounded-2xl p-8 border border-gray-800 space-y-6 flex flex-col justify-between">
+          <div>
+            <span class="text-xs uppercase font-bold tracking-wider text-gray-400">Starter</span>
+            <div class="text-4xl font-extrabold text-white mt-2">$0 <span class="text-xs font-normal text-gray-400">/ forever</span></div>
+            <p class="text-xs text-gray-400 mt-2">Perfect for trying out PairDesk on your WhatsApp.</p>
+            <ul class="mt-6 space-y-3 text-xs text-gray-300">
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> 1 Active WhatsApp Connection</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Standard 10-Second Delay Rule</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Unlimited Auto-Replies</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Zero-Knowledge Local Memory</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Basic Pre-Trained Persona</li>
+            </ul>
+          </div>
+          <button onclick="openAuthModal('signup')" class="w-full py-2.5 rounded-xl bg-[#17242c] hover:bg-[#20323e] text-white font-bold text-xs border border-gray-700 transition">
+            Start Free
+          </button>
+        </div>
+
+        <!-- Tier 2: Basic ($2.50) -->
+        <div class="glass-card rounded-2xl p-8 neon-border shadow-2xl relative space-y-6 flex flex-col justify-between" style="background: rgba(0, 168, 132, 0.05);">
+          <div class="absolute -top-3.5 right-6 px-3 py-1 rounded-full wa-green text-black font-extrabold text-[10px] uppercase tracking-wide">
+            Most Popular
+          </div>
+          <div>
+            <span class="text-xs uppercase font-bold tracking-wider text-emerald-400">Basic Pro</span>
+            <div class="text-4xl font-extrabold text-white mt-2">$2.50 <span class="text-xs font-normal text-gray-400">/ month</span></div>
+            <p class="text-xs text-gray-400 mt-2">For busy founders, freelancers, and professionals.</p>
+            <ul class="mt-6 space-y-3 text-xs text-gray-300">
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> All Starter Features</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Custom Knowledge Base & Training</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Priority Relayed Messages Inbox</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Customizable Delay Slider (5s - 30s)</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Cloud Firestore Sync</li>
+            </ul>
+          </div>
+          <button onclick="openAuthModal('signup')" class="w-full py-3 rounded-xl wa-green wa-green-hover text-black font-extrabold text-xs shadow-lg shadow-emerald-500/25 transition">
+            Get Basic Pro ($2.50)
+          </button>
+        </div>
+
+        <!-- Tier 3: Pro ($5.00) -->
+        <div class="glass-card rounded-2xl p-8 border border-gray-800 space-y-6 flex flex-col justify-between">
+          <div>
+            <span class="text-xs uppercase font-bold tracking-wider text-purple-400">Business Elite</span>
+            <div class="text-4xl font-extrabold text-white mt-2">$5.00 <span class="text-xs font-normal text-gray-400">/ month</span></div>
+            <p class="text-xs text-gray-400 mt-2">For business owners & multi-channel operations.</p>
+            <ul class="mt-6 space-y-3 text-xs text-gray-300">
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-purple-400"></i> All Basic Pro Features</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-purple-400"></i> <strong>Multi-Channel:</strong> WhatsApp + Telegram + Instagram</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-purple-400"></i> Optional Gemini 2.5 Flash / Claude Engine</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-purple-400"></i> Custom Agent Branding & Tone</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-purple-400"></i> Priority 24/7 Support</li>
+            </ul>
+          </div>
+          <button onclick="openAuthModal('signup')" class="w-full py-2.5 rounded-xl bg-[#17242c] hover:bg-[#20323e] text-white font-bold text-xs border border-gray-700 transition">
+            Get Business Elite ($5)
           </button>
         </div>
       </div>
+    </section>
 
-      <!-- Auto-Reply Rules Card -->
-      <div class="card-dark rounded-xl p-5 shadow-lg border border-[#222e35] space-y-4">
-        <h2 class="font-semibold text-white flex items-center gap-2">
-          <i class="fa-solid fa-sliders text-emerald-400"></i> Assistant Behavior Rules
-        </h2>
+    <!-- Footer -->
+    <footer class="border-t border-gray-800 px-6 py-10 max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between text-xs text-gray-500 gap-4">
+      <div>
+        © 2026 PairDesk Inc. Hosted on Firebase (<span class="text-emerald-400">studio-8863994191-eaf6e</span>). Zero-Knowledge Privacy Certified.
+      </div>
+      <div class="flex items-center space-x-6">
+        <a href="https://github.com/glixzytechmain-create/pair-desk.git" target="_blank" class="hover:text-emerald-400 transition flex items-center gap-1.5">
+          <i class="fa-brands fa-github text-sm"></i> GitHub Repository
+        </a>
+      </div>
+    </footer>
+  </div>
 
-        <div class="flex items-center justify-between p-3 bg-[#202c33] rounded-lg">
-          <div>
-            <div class="text-sm font-medium text-white">Auto-Reply Enabled</div>
-            <div class="text-xs text-gray-400">AI automatically answers missed messages</div>
-          </div>
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input type="checkbox" id="autoReplyToggle" onchange="toggleAutoReply()" class="sr-only peer" checked>
-            <div class="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
-          </label>
+  <!-- ============================================================== -->
+  <!-- VIEW 2: MULTI-STEP ONBOARDING WIZARD -->
+  <!-- ============================================================== -->
+  <div id="viewOnboarding" class="hidden relative z-10 flex-1 max-w-4xl mx-auto w-full p-6 py-12">
+    <!-- Onboarding Progress Tracker -->
+    <div class="mb-10 text-center">
+      <span class="text-xs font-bold text-emerald-400 uppercase tracking-widest">Setup Wizard</span>
+      <h2 class="text-2xl md:text-3xl font-extrabold text-white mt-1">Configure Your Autonomous PairDesk Agent</h2>
+      
+      <!-- Steps Indicator -->
+      <div class="flex items-center justify-center gap-4 mt-6">
+        <div class="flex items-center gap-2">
+          <span id="stepBadge1" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold step-active">1</span>
+          <span class="text-xs text-white font-medium">Purpose</span>
         </div>
+        <div class="w-8 h-0.5 bg-gray-800"></div>
+        <div class="flex items-center gap-2">
+          <span id="stepBadge2" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-gray-800 text-gray-400">2</span>
+          <span class="text-xs text-gray-400 font-medium">Persona</span>
+        </div>
+        <div class="w-8 h-0.5 bg-gray-800"></div>
+        <div class="flex items-center gap-2">
+          <span id="stepBadge3" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-gray-800 text-gray-400">3</span>
+          <span class="text-xs text-gray-400 font-medium">Training</span>
+        </div>
+        <div class="w-8 h-0.5 bg-gray-800"></div>
+        <div class="flex items-center gap-2">
+          <span id="stepBadge4" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-gray-800 text-gray-400">4</span>
+          <span class="text-xs text-gray-400 font-medium">Connect</span>
+        </div>
+      </div>
+    </div>
 
-        <div class="p-3 bg-[#202c33] rounded-lg space-y-2">
-          <div class="flex justify-between items-center">
-            <span class="text-sm font-medium text-white">Online Delay Before AI Steps In</span>
-            <span id="delayDisplay" class="text-sm font-bold text-emerald-400">10s</span>
+    <!-- Step 1: Purpose Selection -->
+    <div id="onboardStep1" class="glass-card rounded-2xl p-8 space-y-6">
+      <h3 class="text-lg font-bold text-white text-center">What is the primary purpose of your PairDesk account?</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div onclick="selectPurpose('personal')" id="optPersonal" class="p-6 rounded-xl border border-emerald-500/40 bg-emerald-500/10 cursor-pointer hover:border-emerald-500 transition space-y-3">
+          <div class="w-12 h-12 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-2xl">
+            <i class="fa-solid fa-user-astronaut"></i>
           </div>
-          <input type="range" id="delaySlider" min="5" max="30" value="10" oninput="updateDelayDisplay(this.value)" onchange="saveDelay(this.value)" class="w-full accent-emerald-500 cursor-pointer">
-          <p class="text-[11px] text-gray-400">
-            If you're online and reply yourself within this time, the AI cancels and stays silent!
+          <h4 class="font-bold text-white text-base">Personal Executive Assistant</h4>
+          <p class="text-xs text-gray-400 leading-relaxed">
+            For individuals, founders, creators, freelancers, and students. Acts as your personal gatekeeper, filters calls, explains what you do, and collects urgent notes.
           </p>
         </div>
 
-        <div class="p-3 bg-[#202c33] rounded-lg space-y-1">
-          <div class="text-xs text-gray-400">Current Status Note for Callers:</div>
-          <input type="text" id="statusMessageInput" onchange="saveStatusMessage()" placeholder="e.g. In deep work on product launch" class="w-full text-xs input-dark px-3 py-2 rounded-lg">
+        <div onclick="selectPurpose('business')" id="optBusiness" class="p-6 rounded-xl border border-gray-800 bg-[#121c22] cursor-pointer hover:border-emerald-500 transition space-y-3">
+          <div class="w-12 h-12 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center text-2xl">
+            <i class="fa-solid fa-briefcase"></i>
+          </div>
+          <h4 class="font-bold text-white text-base">Business & Client Services</h4>
+          <p class="text-xs text-gray-400 leading-relaxed">
+            For auto repair shops, medical clinics, real estate brokers, agencies, and e-commerce stores. Triages inquiries, schedules appointments, and qualifies leads 24/7.
+          </p>
         </div>
       </div>
 
+      <div class="flex justify-end pt-4">
+        <button onclick="goToOnboardStep(2)" class="px-6 py-2.5 rounded-xl wa-green wa-green-hover text-black font-bold text-sm transition">
+          Continue to Persona <i class="fa-solid fa-arrow-right ml-1"></i>
+        </button>
+      </div>
     </div>
 
-    <!-- Right Column: Tabs (Simulator, Inbox, Knowledge) (8 cols) -->
-    <div class="lg:col-span-8 flex flex-col space-y-4">
+    <!-- Step 2: Choose Pre-Trained Persona -->
+    <div id="onboardStep2" class="hidden glass-card rounded-2xl p-8 space-y-6">
+      <h3 class="text-lg font-bold text-white text-center">Select your starting Pre-Trained Agent Persona</h3>
+      <p class="text-xs text-gray-400 text-center -mt-4">You can fully customize or change this anytime from your dashboard.</p>
 
-      <!-- Navigation Tabs -->
-      <div class="flex items-center space-x-2 border-b border-[#222e35] pb-2">
-        <button onclick="switchTab('simulator')" id="tabBtnSimulator" class="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-[#202c33] border border-[#2a3942] flex items-center gap-2">
-          <i class="fa-solid fa-comments text-emerald-400"></i> WhatsApp Chat Simulator
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="personaOptionsGrid">
+        <!-- Dynamically rendered or toggled -->
+      </div>
+
+      <div class="flex justify-between pt-4">
+        <button onclick="goToOnboardStep(1)" class="px-5 py-2.5 rounded-xl bg-[#17242c] text-gray-300 font-semibold text-sm">
+          <i class="fa-solid fa-arrow-left mr-1"></i> Back
         </button>
-        <button onclick="switchTab('inbox')" id="tabBtnInbox" class="px-4 py-2 rounded-lg text-sm font-semibold text-gray-400 hover:text-white flex items-center gap-2">
-          <i class="fa-solid fa-inbox text-amber-400"></i> Relayed Messages Inbox
-          <span id="inboxBadge" class="text-xs bg-amber-500/20 text-amber-400 px-2 py-0.2 rounded-full font-bold">0</span>
+        <button onclick="goToOnboardStep(3)" class="px-6 py-2.5 rounded-xl wa-green wa-green-hover text-black font-bold text-sm transition">
+          Continue to Training <i class="fa-solid fa-arrow-right ml-1"></i>
         </button>
-        <button onclick="switchTab('knowledge')" id="tabBtnKnowledge" class="px-4 py-2 rounded-lg text-sm font-semibold text-gray-400 hover:text-white flex items-center gap-2">
-          <i class="fa-solid fa-brain text-blue-400"></i> Knowledge & Profile
+      </div>
+    </div>
+
+    <!-- Step 3: Agent Training & Identity -->
+    <div id="onboardStep3" class="hidden glass-card rounded-2xl p-8 space-y-6">
+      <h3 class="text-lg font-bold text-white text-center">Train Your Agent's Identity & Rules</h3>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1">AI Agent's Name</label>
+          <input type="text" id="obAgentName" value="Alex" class="w-full text-sm input-dark px-3 py-2.5 rounded-lg" placeholder="e.g. Alex, Sam, Nova">
+          <span class="text-[10px] text-gray-400">The name your agent introduces itself as (not your personal name).</span>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1">Owner / Business Name (Who it represents)</label>
+          <input type="text" id="obOwnerName" value="Priyank" class="w-full text-sm input-dark px-3 py-2.5 rounded-lg" placeholder="e.g. Priyank, Apex Garage, Dr. Maya">
+          <span class="text-[10px] text-gray-400">The person or business the agent speaks on behalf of.</span>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-gray-300 mb-1">What does this person or business do?</label>
+        <textarea id="obWorkDetails" rows="3" class="w-full text-sm input-dark px-3 py-2 rounded-lg" placeholder="Describe projects, services, prices, or operating hours..."></textarea>
+      </div>
+
+      <div class="p-4 bg-[#142028] rounded-xl border border-gray-800 space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="text-xs font-semibold text-white">Online Delay Before Agent Steps In</span>
+          <span id="obDelayDisplay" class="text-xs font-bold text-emerald-400">10 seconds</span>
+        </div>
+        <input type="range" id="obDelaySlider" min="5" max="30" value="10" oninput="updateObDelay(this.value)" class="w-full accent-emerald-500 cursor-pointer">
+        <p class="text-[11px] text-gray-400">
+          When you are online, PairDesk waits this long for you to answer yourself from your phone before stepping in.
+        </p>
+      </div>
+
+      <div class="flex justify-between pt-4">
+        <button onclick="goToOnboardStep(2)" class="px-5 py-2.5 rounded-xl bg-[#17242c] text-gray-300 font-semibold text-sm">
+          <i class="fa-solid fa-arrow-left mr-1"></i> Back
+        </button>
+        <button onclick="finishOnboardingTraining()" class="px-6 py-2.5 rounded-xl wa-green wa-green-hover text-black font-bold text-sm transition">
+          Save & Connect Channels <i class="fa-solid fa-arrow-right ml-1"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 4: Channel Link (WhatsApp QR) -->
+    <div id="onboardStep4" class="hidden glass-card rounded-2xl p-8 space-y-6 text-center">
+      <h3 class="text-lg font-bold text-white">Link Your WhatsApp to PairDesk</h3>
+      <p class="text-xs text-gray-400 max-w-md mx-auto">
+        Scan the QR code below using your phone's WhatsApp to activate your 24/7 autonomous agent.
+      </p>
+
+      <div class="inline-block p-4 bg-white rounded-2xl shadow-xl border-4 border-emerald-500/20 my-4">
+        <img id="obQrImage" src="" alt="WhatsApp QR Code" class="w-56 h-56 object-contain hidden" />
+        <div id="obQrLoading" class="w-56 h-56 flex flex-col items-center justify-center text-gray-600">
+          <i class="fa-solid fa-circle-notch fa-spin text-3xl mb-2 text-emerald-600"></i>
+          <span class="text-xs font-semibold text-gray-700">Loading Session QR...</span>
+        </div>
+      </div>
+
+      <div class="max-w-xs mx-auto text-left text-xs text-gray-400 space-y-1.5 bg-[#142028] p-3 rounded-lg border border-gray-800">
+        <div>1. Open <strong>WhatsApp</strong> on your mobile phone</div>
+        <div>2. Tap <strong>Linked Devices</strong> ➔ <strong>Link a Device</strong></div>
+        <div>3. Point camera at this QR code</div>
+      </div>
+
+      <div class="pt-4 flex justify-center gap-4">
+        <button onclick="navigateTo('dashboard')" class="px-6 py-3 rounded-xl wa-green wa-green-hover text-black font-bold text-sm transition">
+          <i class="fa-solid fa-arrow-right mr-1"></i> Open My Dashboard
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- VIEW 3: MULTI-TENANT DASHBOARD (LOGGED IN) -->
+  <!-- ============================================================== -->
+  <div id="viewDashboard" class="hidden relative z-10 flex-1 max-w-7xl mx-auto w-full p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Left Controls: Agent Status & QR (4 cols) -->
+    <div class="lg:col-span-4 space-y-6">
+
+      <!-- Active Agent Card -->
+      <div class="glass-card rounded-2xl p-5 space-y-4 neon-border">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl wa-green flex items-center justify-center text-black font-extrabold text-base" id="dashAgentIcon">
+              <i class="fa-solid fa-robot"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-white text-base" id="dashAgentName">Alex</h3>
+              <p class="text-xs text-emerald-400 font-medium" id="dashAgentPersonaTag">Executive Gatekeeper</p>
+            </div>
+          </div>
+          <span id="dashStatusPill" class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-semibold border border-emerald-500/30">
+            ● Active
+          </span>
+        </div>
+
+        <!-- Quick Status Control -->
+        <div class="p-3 bg-[#142028] rounded-xl border border-gray-800 space-y-2">
+          <div class="text-xs text-gray-400 flex justify-between">
+            <span>Operating State:</span>
+            <span class="text-emerald-400 font-semibold" id="dashCurrentStateLabel">Online (10s Delay)</span>
+          </div>
+          <select id="dashStatusSelect" onchange="updateDashStatus()" class="w-full text-xs input-dark px-3 py-2 rounded-lg font-medium cursor-pointer">
+            <option value="online">🟢 Online (Waits 10s for you first)</option>
+            <option value="busy">🟡 Busy / Deep Work (Instant 2s reply)</option>
+            <option value="away">🔵 Away / Meeting (Instant 2s reply)</option>
+            <option value="offline">🔴 Offline / Sleeping (Instant 2s reply)</option>
+          </select>
+        </div>
+
+        <!-- WhatsApp Linked Device -->
+        <div class="p-4 bg-[#142028] rounded-xl border border-gray-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-white flex items-center gap-1.5">
+              <i class="fa-brands fa-whatsapp text-emerald-400"></i> WhatsApp Link
+            </span>
+            <span id="dashWaPill" class="text-[10px] px-2 py-0.5 rounded font-bold bg-emerald-500/20 text-emerald-400">Connected</span>
+          </div>
+
+          <div id="dashConnectedInfo" class="space-y-1 text-xs text-gray-300">
+            <div>Phone: <strong class="text-white" id="dashPhoneDisplay">+91 9341819216</strong></div>
+            <div class="text-[11px] text-gray-400">Zero-Knowledge Active: No chat logs kept in cloud</div>
+          </div>
+
+          <div id="dashQrWrapper" class="hidden text-center py-2">
+            <img id="dashQrImg" src="" class="w-48 h-48 mx-auto rounded-lg bg-white p-2 mb-2" />
+            <p class="text-[10px] text-gray-400">Scan via WhatsApp ➔ Linked Devices</p>
+          </div>
+
+          <div class="pt-1 flex gap-2">
+            <button onclick="disconnectDevice()" class="flex-1 py-1.5 rounded-lg text-xs font-semibold text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition">
+              Disconnect
+            </button>
+            <button onclick="requestNewQr()" class="py-1.5 px-3 rounded-lg text-xs font-semibold text-gray-300 bg-[#1e2d36] hover:bg-[#283c48] border border-gray-700 transition">
+              <i class="fa-solid fa-arrows-rotate"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Zero-Knowledge Security Notice -->
+      <div class="p-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/20 space-y-2 text-xs">
+        <div class="flex items-center gap-2 font-bold text-emerald-400">
+          <i class="fa-solid fa-shield-halved"></i> Zero-Knowledge Architecture
+        </div>
+        <p class="text-gray-400 leading-relaxed text-[11px]">
+          Your private WhatsApp conversations are processed strictly in volatile RAM and immediately discarded. No messages are ever stored in your Firestore database.
+        </p>
+      </div>
+    </div>
+
+    <!-- Right Column: Tabs (Simulator, Knowledge Base, Relay Inbox) (8 cols) -->
+    <div class="lg:col-span-8 flex flex-col space-y-4">
+      
+      <!-- Tab Navigation -->
+      <div class="flex items-center space-x-2 border-b border-gray-800 pb-2">
+        <button onclick="switchDashTab('simulator')" id="dtabBtnSim" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#142028] border border-gray-700 flex items-center gap-2">
+          <i class="fa-solid fa-comments text-emerald-400"></i> Live Simulator
+        </button>
+        <button onclick="switchDashTab('knowledge')" id="dtabBtnKnow" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white flex items-center gap-2">
+          <i class="fa-solid fa-brain text-blue-400"></i> Agent Knowledge & Rules
+        </button>
+        <button onclick="switchDashTab('inbox')" id="dtabBtnInbox" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white flex items-center gap-2">
+          <i class="fa-solid fa-inbox text-amber-400"></i> Relayed Messages
+          <span id="dashInboxCount" class="text-[10px] bg-amber-500/20 text-amber-400 px-1.5 py-0.2 rounded font-bold">0</span>
+        </button>
+        <button onclick="switchDashTab('channels')" id="dtabBtnChan" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white flex items-center gap-2">
+          <i class="fa-solid fa-satellite-dish text-purple-400"></i> Channels
         </button>
       </div>
 
-      <!-- Tab 1: Live Chat Simulator -->
-      <div id="tabSimulator" class="card-dark rounded-xl flex-1 flex flex-col shadow-lg overflow-hidden border border-[#222e35]" style="min-height: 540px;">
-        <!-- Chat Header -->
-        <div class="bg-[#202c33] px-4 py-3 flex items-center justify-between border-b border-[#2a3942]">
+      <!-- Tab Content: Live Simulator -->
+      <div id="dashTabSimulator" class="glass-card rounded-2xl flex-1 flex flex-col overflow-hidden border border-gray-800" style="min-height: 520px;">
+        <div class="bg-[#202c33] px-4 py-3 flex items-center justify-between border-b border-gray-800">
           <div class="flex items-center space-x-3">
-            <div class="w-10 h-10 rounded-full bg-gray-600 flex items-center justify-center text-white">
-              <i class="fa-solid fa-user"></i>
+            <div class="w-9 h-9 rounded-full bg-emerald-600 flex items-center justify-center text-white text-sm">
+              <i class="fa-solid fa-robot"></i>
             </div>
             <div>
-              <div class="font-semibold text-sm text-white">Priyank's AI Assistant (Live Test)</div>
-              <div class="text-xs text-emerald-400">● Online & ready to assist</div>
+              <div class="font-semibold text-sm text-white" id="dashSimHeaderTitle">Alex (PairDesk Agent)</div>
+              <div class="text-[10px] text-emerald-400">● Live Testing Mode</div>
             </div>
           </div>
-          <button onclick="resetSimulator()" class="text-xs text-gray-400 hover:text-white bg-[#111b21] px-2.5 py-1.5 rounded border border-[#2a3942]">
+          <button onclick="resetDashSim()" class="text-xs text-gray-400 hover:text-white bg-[#142028] px-2.5 py-1.5 rounded-lg border border-gray-800">
             <i class="fa-solid fa-trash-can mr-1"></i> Clear Chat
           </button>
         </div>
 
-        <!-- Chat Messages Area -->
-        <div id="chatMessages" class="flex-1 p-4 space-y-3 overflow-y-auto wa-chat-bg">
-          <div class="text-center my-2">
-            <span class="text-[11px] bg-[#182229] text-gray-400 px-3 py-1 rounded-md border border-[#222e35]">
-              🔒 Messages are generated using Priyank's profile & knowledge base
+        <div id="dashSimMessages" class="flex-1 p-4 space-y-3 overflow-y-auto wa-chat-bg">
+          <div class="text-center my-1">
+            <span class="text-[10px] bg-[#182229] text-gray-400 px-3 py-1 rounded-md border border-gray-800">
+              🔒 In-Memory Zero-Knowledge Testing Session
             </span>
           </div>
-          <!-- Sample message -->
           <div class="flex justify-start">
-            <div class="bubble-in px-4 py-2.5 max-w-md text-sm shadow-md">
-              <div class="text-[11px] font-semibold text-emerald-400 mb-1">Priyank's AI Assistant</div>
-              Hey there! 👋 Priyank isn't available right now. I'm his AI assistant. How can I help you? I can tell you about his work, take a note, or pass a message to him!
+            <div class="bubble-in px-4 py-2.5 max-w-md text-sm shadow">
+              <div class="text-[11px] font-semibold text-emerald-400 mb-1" id="dashSimAgentBubbleTitle">PairDesk Agent</div>
+              <span id="dashSimInitialText">Hello! I'm your active PairDesk assistant. Test drive my responses here anytime!</span>
               <div class="text-[10px] text-gray-400 text-right mt-1">Just now</div>
             </div>
           </div>
         </div>
 
-        <!-- Typing Indicator -->
-        <div id="typingIndicator" class="hidden px-4 py-1 text-xs text-gray-400 italic bg-[#0b141a]">
-          <i class="fa-solid fa-pen-nib fa-bounce mr-1 text-emerald-400"></i> Priyank's Assistant is typing...
+        <div id="dashSimTyping" class="hidden px-4 py-1 text-xs text-gray-400 italic bg-[#0b141a]">
+          <i class="fa-solid fa-pen-nib fa-bounce mr-1 text-emerald-400"></i> Agent is typing...
         </div>
 
-        <!-- Input Bar -->
-        <form onsubmit="handleSendSimulator(event)" class="bg-[#202c33] p-3 flex items-center space-x-2 border-t border-[#2a3942]">
-          <input type="text" id="simSenderName" placeholder="Your Name" value="Rahul" class="w-28 text-xs input-dark px-3 py-2.5 rounded-lg font-medium">
-          <input type="text" id="simInput" placeholder="Type a message (e.g. 'Where is Priyank?', 'Can you pass him this project proposal?')" class="flex-1 text-sm input-dark px-4 py-2.5 rounded-lg">
-          <button type="submit" class="wa-green wa-green-hover text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition">
+        <form onsubmit="handleDashSimSend(event)" class="bg-[#202c33] p-3 flex items-center space-x-2 border-t border-gray-800">
+          <input type="text" id="dashSimSender" value="Client" placeholder="Sender Name" class="w-24 text-xs input-dark px-3 py-2 rounded-lg font-medium">
+          <input type="text" id="dashSimInput" placeholder="Type a message (e.g. 'Can I book an appointment?', 'Where are you located?')" class="flex-1 text-sm input-dark px-4 py-2 rounded-lg">
+          <button type="submit" class="wa-green wa-green-hover text-black px-5 py-2 rounded-lg text-sm font-bold transition">
             <i class="fa-solid fa-paper-plane mr-1"></i> Send
           </button>
         </form>
       </div>
 
-      <!-- Tab 2: Relayed Messages Inbox -->
-      <div id="tabInbox" class="hidden card-dark rounded-xl flex-1 flex flex-col shadow-lg p-5 border border-[#222e35] space-y-4">
+      <!-- Tab Content: Knowledge Base & Rules -->
+      <div id="dashTabKnowledge" class="hidden glass-card rounded-2xl p-6 space-y-5 border border-gray-800 overflow-y-auto">
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="font-bold text-white text-lg">📥 Passed Messages to Priyank</h2>
-            <p class="text-xs text-gray-400">Messages left by contacts when you were unavailable</p>
+            <h3 class="font-bold text-white text-lg">Agent Persona & Knowledge Studio</h3>
+            <p class="text-xs text-gray-400">Changes sync instantly to your cloud Firestore database</p>
           </div>
-          <button onclick="fetchMessages()" class="text-xs bg-[#202c33] hover:bg-[#2a3942] text-gray-300 px-3 py-1.5 rounded-lg border border-[#2a3942]">
-            <i class="fa-solid fa-rotate-right mr-1"></i> Refresh Inbox
-          </button>
+          <span class="text-xs text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+            <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Cloud Synced
+          </span>
         </div>
 
-        <div id="messagesList" class="space-y-3 overflow-y-auto max-h-[500px]">
-          <!-- Dynamic message cards inserted here -->
-          <div class="text-center py-12 text-gray-500">
-            <i class="fa-solid fa-envelope-open text-3xl mb-2 text-gray-600"></i>
-            <p class="text-sm">No relayed messages yet.</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tab 3: Knowledge & Profile Editor -->
-      <div id="tabKnowledge" class="hidden card-dark rounded-xl flex-1 flex flex-col shadow-lg p-5 border border-[#222e35] space-y-5 overflow-y-auto">
-        <div>
-          <h2 class="font-bold text-white text-lg">🧠 Priyank's Knowledge & Persona</h2>
-          <p class="text-xs text-gray-400">The assistant uses this information to talk about you, your work, and your schedule</p>
-        </div>
-
-        <form onsubmit="saveProfile(event)" class="space-y-4">
+        <form onsubmit="saveDashKnowledge(event)" class="space-y-4">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-gray-300 mb-1">Your Name</label>
-              <input type="text" id="profName" class="w-full text-sm input-dark px-3 py-2 rounded-lg" value="Priyank">
+              <label class="block text-xs font-semibold text-gray-300 mb-1">Agent Name</label>
+              <input type="text" id="dkAgentName" class="w-full text-sm input-dark px-3 py-2 rounded-lg">
             </div>
             <div>
-              <label class="block text-xs font-semibold text-gray-300 mb-1">Professional Title / Headline</label>
-              <input type="text" id="profTitle" class="w-full text-sm input-dark px-3 py-2 rounded-lg" value="Engineer & Builder">
+              <label class="block text-xs font-semibold text-gray-300 mb-1">Owner / Brand Name</label>
+              <input type="text" id="dkOwnerName" class="w-full text-sm input-dark px-3 py-2 rounded-lg">
             </div>
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-gray-300 mb-1">Personal Bio / Background</label>
-            <textarea id="profBio" rows="2" class="w-full text-sm input-dark px-3 py-2 rounded-lg"></textarea>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Persona Headline / Role</label>
+            <input type="text" id="dkTitle" class="w-full text-sm input-dark px-3 py-2 rounded-lg">
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-gray-300 mb-1">Current Work, Projects & Tech Stack</label>
-            <textarea id="profWork" rows="3" class="w-full text-sm input-dark px-3 py-2 rounded-lg" placeholder="e.g. Building AI agents, full-stack applications, working with Node.js, Python, React..."></textarea>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Services, Products & Operating Hours</label>
+            <textarea id="dkWork" rows="3" class="w-full text-sm input-dark px-3 py-2 rounded-lg"></textarea>
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-gray-300 mb-1">Message Relay Confirmation Note</label>
-            <input type="text" id="profPassNote" class="w-full text-sm input-dark px-3 py-2 rounded-lg" value="I'll make sure Priyank sees your message as soon as he checks his phone!">
-          </div>
-
-          <!-- Google Gemini API Key Upgrade (Optional) -->
-          <div class="p-4 bg-[#202c33] rounded-lg border border-[#2a3942] space-y-2">
-            <div class="flex items-center justify-between">
-              <label class="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
-                <i class="fa-solid fa-sparkles"></i> Gemini 2.5 Flash API Key (Optional Upgrade)
-              </label>
-              <span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded">Free from Google AI Studio</span>
-            </div>
-            <input type="password" id="profGeminiKey" placeholder="Paste Gemini API Key here (or leave blank to use built-in engine)" class="w-full text-xs input-dark px-3 py-2 rounded-lg">
-            <p class="text-[11px] text-gray-400">
-              The built-in intelligent engine works immediately with zero keys! Adding a Gemini key enables full open-ended conversational intelligence.
-            </p>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Message Relay Note to Callers</label>
+            <input type="text" id="dkPassNote" class="w-full text-sm input-dark px-3 py-2 rounded-lg">
           </div>
 
           <div class="pt-2 flex justify-end">
-            <button type="submit" class="wa-green wa-green-hover text-white font-semibold text-sm px-6 py-2.5 rounded-lg shadow-md transition flex items-center gap-2">
-              <i class="fa-solid fa-floppy-disk"></i> Save Profile & Knowledge
+            <button type="submit" class="wa-green wa-green-hover text-black font-extrabold text-xs px-6 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5">
+              <i class="fa-solid fa-floppy-disk"></i> Save to Cloud Firestore
             </button>
           </div>
         </form>
       </div>
 
+      <!-- Tab Content: Relayed Messages Inbox -->
+      <div id="dashTabInbox" class="hidden glass-card rounded-2xl p-6 space-y-4 border border-gray-800">
+        <div>
+          <h3 class="font-bold text-white text-lg">Priority Relayed Messages</h3>
+          <p class="text-xs text-gray-400">Notes left by contacts while you were away (Held ephemerally in RAM)</p>
+        </div>
+
+        <div id="dashInboxList" class="space-y-3 overflow-y-auto max-h-[460px]">
+          <div class="text-center py-12 text-gray-500">
+            <i class="fa-solid fa-inbox text-3xl mb-2 text-gray-600"></i>
+            <p class="text-xs">No pending messages in your inbox.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Content: Channels (WhatsApp, Telegram, Instagram) -->
+      <div id="dashTabChannels" class="hidden glass-card rounded-2xl p-6 space-y-6 border border-gray-800">
+        <div>
+          <h3 class="font-bold text-white text-lg">Connected Messaging Channels</h3>
+          <p class="text-xs text-gray-400">All channels route into the same PairDesk AI brain</p>
+        </div>
+
+        <div class="space-y-4">
+          <!-- WhatsApp -->
+          <div class="p-4 rounded-xl bg-[#142028] border border-emerald-500/30 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+              <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl">
+                <i class="fa-brands fa-whatsapp"></i>
+              </div>
+              <div>
+                <div class="font-bold text-white text-sm">WhatsApp Linked Device</div>
+                <div class="text-xs text-emerald-400">Connected & Protecting Phone Number</div>
+              </div>
+            </div>
+            <span class="text-xs px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30">Active</span>
+          </div>
+
+          <!-- Telegram -->
+          <div class="p-4 rounded-xl bg-[#142028] border border-gray-800 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+              <div class="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center text-xl">
+                <i class="fa-brands fa-telegram"></i>
+              </div>
+              <div>
+                <div class="font-bold text-white text-sm">Telegram Bot & DMs</div>
+                <div class="text-xs text-gray-400">Connect via Telegram Bot Token</div>
+              </div>
+            </div>
+            <button onclick="alert('Telegram Bot Connector is available on Pro Tier! Upgrade to enable.')" class="text-xs px-3 py-1.5 rounded-lg bg-[#1f2f3a] text-gray-300 font-semibold hover:text-white border border-gray-700">
+              Configure
+            </button>
+          </div>
+
+          <!-- Instagram -->
+          <div class="p-4 rounded-xl bg-[#142028] border border-gray-800 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+              <div class="w-10 h-10 rounded-xl bg-pink-500/20 text-pink-400 flex items-center justify-center text-xl">
+                <i class="fa-brands fa-instagram"></i>
+              </div>
+              <div>
+                <div class="font-bold text-white text-sm">Instagram Messenger DM</div>
+                <div class="text-xs text-gray-400">Automatic comment-to-DM triggers (Like Axel's reel!)</div>
+              </div>
+            </div>
+            <button onclick="alert('Instagram DM Webhook is available on Pro Tier! Upgrade to enable.')" class="text-xs px-3 py-1.5 rounded-lg bg-[#1f2f3a] text-gray-300 font-semibold hover:text-white border border-gray-700">
+              Configure
+            </button>
+          </div>
+        </div>
+      </div>
+
     </div>
+  </div>
 
-  </main>
+  <!-- ============================================================== -->
+  <!-- AUTH MODAL (FIREBASE AUTH: GOOGLE & EMAIL) -->
+  <!-- ============================================================== -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="glass-card rounded-2xl p-6 md:p-8 max-w-md w-full neon-border space-y-6 relative shadow-2xl">
+      <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white text-lg">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
 
-  <script>
-    let currentProfile = {};
+      <div class="text-center space-y-1">
+        <div class="w-12 h-12 rounded-xl wa-green mx-auto flex items-center justify-center text-black text-2xl font-bold shadow-lg shadow-emerald-500/25 mb-3">
+          <i class="fa-solid fa-robot"></i>
+        </div>
+        <h3 class="text-xl font-bold text-white" id="authModalTitle">Sign In to PairDesk</h3>
+        <p class="text-xs text-gray-400">Launch your autonomous 24/7 AI executive assistant</p>
+      </div>
 
-    async function fetchStatus() {
+      <!-- 1-Click Google Sign-In -->
+      <button onclick="handleGoogleSignIn()" class="w-full py-2.5 rounded-xl bg-white hover:bg-gray-100 text-gray-900 font-bold text-xs flex items-center justify-center gap-2.5 shadow transition">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-4 h-4" alt="Google">
+        Continue with Google
+      </button>
+
+      <div class="flex items-center my-4">
+        <div class="flex-1 border-t border-gray-800"></div>
+        <span class="px-3 text-[11px] text-gray-500 uppercase tracking-widest font-semibold">Or with email</span>
+        <div class="flex-1 border-t border-gray-800"></div>
+      </div>
+
+      <!-- Email/Password Form -->
+      <form onsubmit="handleEmailAuth(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-gray-300 mb-1">Email Address</label>
+          <input type="email" id="authEmail" required class="w-full text-xs input-dark px-3 py-2.5 rounded-lg" placeholder="name@company.com">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-300 mb-1">Password</label>
+          <input type="password" id="authPassword" required minlength="6" class="w-full text-xs input-dark px-3 py-2.5 rounded-lg" placeholder="••••••••">
+        </div>
+        <div id="authErrorMsg" class="hidden text-xs text-rose-400 bg-rose-500/10 p-2.5 rounded-lg border border-rose-500/20"></div>
+
+        <button type="submit" id="authSubmitBtn" class="w-full py-2.5 rounded-xl wa-green wa-green-hover text-black font-bold text-xs shadow-md transition">
+          Sign In
+        </button>
+      </form>
+
+      <div class="text-center text-xs text-gray-400">
+        <span id="authToggleText">Don't have an account?</span>
+        <button onclick="toggleAuthMode()" id="authToggleBtn" class="text-emerald-400 hover:underline font-semibold ml-1">
+          Create one free
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- CLIENT FIREBASE & LOGIC SCRIPT (ES MODULE) -->
+  <!-- ============================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js";
+    import { 
+      getAuth, 
+      GoogleAuthProvider, 
+      signInWithPopup, 
+      signInWithEmailAndPassword, 
+      createUserWithEmailAndPassword, 
+      signOut, 
+      onAuthStateChanged 
+    } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js";
+    import { 
+      getFirestore, 
+      doc, 
+      setDoc, 
+      getDoc 
+    } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js";
+
+    // User's exact Firebase Project configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyD3SDTILkQ9LgsCVD3FYPoByGGmpZ1zmDU",
+      authDomain: "studio-8863994191-eaf6e.firebaseapp.com",
+      projectId: "studio-8863994191-eaf6e",
+      storageBucket: "studio-8863994191-eaf6e.firebasestorage.app",
+      messagingSenderId: "887666711124",
+      appId: "1:887666711124:web:655af172fad2430c97ebc1"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const googleProvider = new GoogleAuthProvider();
+
+    // Application state
+    let currentUser = null;
+    let authMode = 'login'; // 'login' or 'signup'
+    let currentAgentConfig = {
+      purpose: 'personal',
+      persona: 'executive',
+      agentName: 'Alex',
+      ownerName: 'Priyank',
+      title: 'Personal Executive Gatekeeper',
+      workDetails: 'Building PairDesk AI workflows and high impact applications.',
+      replyDelaySeconds: 10,
+      passMessageNote: "I'll make sure Priyank sees your note as soon as he checks in!",
+      status: 'online',
+      statusMessage: 'In deep work / focused building'
+    };
+
+    // Pre-trained Agent Persona Registry
+    const PERSONA_TEMPLATES = {
+      executive: {
+        id: 'executive',
+        agentName: 'Alex',
+        title: 'Executive Gatekeeper',
+        icon: 'fa-user-tie',
+        color: 'text-emerald-400',
+        work: 'Guards focus time, screens caller proposals, and relays important messages.',
+        initialMsg: "Hey there! 👋 Priyank is currently away. I'm Alex, his executive assistant. How can I help you?",
+        passNote: "I've saved your message in Priyank's priority inbox and will pass it directly to him!"
+      },
+      mechanic: {
+        id: 'mechanic',
+        agentName: 'Sam',
+        title: '24/7 Auto Repair Advisor',
+        icon: 'fa-wrench',
+        color: 'text-amber-400',
+        work: 'Apex Auto Care. Diagnoses check engine lights, takes vehicle details, and schedules drop-off diagnostics.',
+        initialMsg: "Hello! Apex Auto Care assistant here. If your check engine light is FLASHING, please pull over safely to prevent engine damage. Is it solid or flashing?",
+        passNote: "I have recorded your vehicle details and scheduled your inspection drop-off for tomorrow!"
+      },
+      clinic: {
+        id: 'clinic',
+        agentName: 'Maya',
+        title: 'Clinic Receptionist',
+        icon: 'fa-hospital-user',
+        color: 'text-cyan-400',
+        work: 'Metro Health & Dental Clinic. Consultation hours 9 AM - 6 PM. Emergency triage and appointments.',
+        initialMsg: "Hello! Welcome to Metro Health Clinic. Doctor is currently consulting patients. Would you like to schedule an appointment for tomorrow?",
+        passNote: "I've noted your consultation request and our nursing desk will confirm your slot shortly!"
+      },
+      realestate: {
+        id: 'realestate',
+        agentName: 'Jordan',
+        title: 'Real Estate Co-Pilot',
+        icon: 'fa-building',
+        color: 'text-purple-400',
+        work: 'Pre-qualifies home buyers and tenants, shares property listings, and schedules property viewings.',
+        initialMsg: "Hi! Thanks for reaching out about our real estate listings. Are you looking to buy, sell, or rent?",
+        passNote: "I've logged your property requirements and our showing agent will contact you!"
+      },
+      ecommerce: {
+        id: 'ecommerce',
+        agentName: 'Nova',
+        title: 'E-Commerce Store Support',
+        icon: 'fa-cart-shopping',
+        color: 'text-pink-400',
+        work: 'Order tracking, return policy assistance, shipping status, and product recommendations.',
+        initialMsg: "Hey there! Thanks for messaging. Please send your Order ID or product query and I'll assist right away!",
+        passNote: "I've logged your support ticket and our warehouse team will update you!"
+      }
+    };
+
+    window.PERSONA_TEMPLATES = PERSONA_TEMPLATES;
+
+    // Initialize Canvas VFX
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.initParticleCanvas) {
+        window.initParticleCanvas('bgCanvas');
+      }
+      renderOnboardingPersonas();
+    });
+
+    // Navigation state machine
+    window.navigateTo = function(view) {
+      if (window.sfx) sfx.playSwitch();
+      document.getElementById('viewLanding').classList.add('hidden');
+      document.getElementById('viewOnboarding').classList.add('hidden');
+      document.getElementById('viewDashboard').classList.add('hidden');
+
+      if (view === 'landing') {
+        document.getElementById('viewLanding').classList.remove('hidden');
+        document.getElementById('publicNav').classList.remove('hidden');
+      } else if (view === 'onboarding') {
+        document.getElementById('viewOnboarding').classList.remove('hidden');
+        document.getElementById('publicNav').classList.add('hidden');
+      } else if (view === 'dashboard') {
+        document.getElementById('viewDashboard').classList.remove('hidden');
+        document.getElementById('publicNav').classList.add('hidden');
+        loadDashboardData();
+      }
+    };
+
+    // Auth state observer
+    onAuthStateChanged(auth, async (user) => {
+      currentUser = user;
+      const loggedOutBtns = document.getElementById('loggedOutButtons');
+      const loggedInCtrls = document.getElementById('loggedInControls');
+
+      if (user) {
+        loggedOutBtns.classList.add('hidden');
+        loggedInCtrls.classList.remove('hidden');
+        document.getElementById('userEmailDisplay').textContent = user.email || 'User';
+        document.getElementById('userAvatar').textContent = (user.email || 'U').charAt(0).toUpperCase();
+
+        // Check if user has an existing agent config in Firestore
+        try {
+          const docRef = doc(db, 'users', user.uid);
+          const snap = await getDoc(docRef);
+          if (snap.exists() && snap.data().onboardingComplete) {
+            currentAgentConfig = { ...currentAgentConfig, ...snap.data() };
+            navigateTo('dashboard');
+          } else {
+            navigateTo('onboarding');
+          }
+        } catch (err) {
+          console.warn('Error reading Firestore user config:', err);
+          navigateTo('dashboard');
+        }
+      } else {
+        loggedOutBtns.classList.remove('hidden');
+        loggedInCtrls.classList.add('hidden');
+        navigateTo('landing');
+      }
+    });
+
+    // Auth modal controls
+    window.openAuthModal = function(mode = 'login') {
+      if (window.sfx) sfx.playClick();
+      authMode = mode;
+      updateAuthModalUI();
+      document.getElementById('authModal').classList.remove('hidden');
+    };
+
+    window.closeAuthModal = function() {
+      if (window.sfx) sfx.playClick();
+      document.getElementById('authModal').classList.add('hidden');
+      document.getElementById('authErrorMsg').classList.add('hidden');
+    };
+
+    window.toggleAuthMode = function() {
+      if (window.sfx) sfx.playClick();
+      authMode = authMode === 'login' ? 'signup' : 'login';
+      updateAuthModalUI();
+    };
+
+    function updateAuthModalUI() {
+      const title = document.getElementById('authModalTitle');
+      const submit = document.getElementById('authSubmitBtn');
+      const toggleText = document.getElementById('authToggleText');
+      const toggleBtn = document.getElementById('authToggleBtn');
+
+      if (authMode === 'signup') {
+        title.textContent = 'Create Your PairDesk Account';
+        submit.textContent = 'Create Free Account';
+        toggleText.textContent = 'Already have an account?';
+        toggleBtn.textContent = 'Sign In';
+      } else {
+        title.textContent = 'Sign In to PairDesk';
+        submit.textContent = 'Sign In';
+        toggleText.textContent = "Don't have an account?";
+        toggleBtn.textContent = 'Create one free';
+      }
+    }
+
+    // Google Sign-In
+    window.handleGoogleSignIn = async function() {
+      if (window.sfx) sfx.playClick();
+      try {
+        await signInWithPopup(auth, googleProvider);
+        if (window.sfx) sfx.playSuccess();
+        closeAuthModal();
+      } catch (err) {
+        console.error('Google Sign-In Error:', err);
+        showAuthError(err.message);
+      }
+    };
+
+    // Email/Password Auth
+    window.handleEmailAuth = async function(e) {
+      e.preventDefault();
+      if (window.sfx) sfx.playClick();
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+
+      try {
+        if (authMode === 'signup') {
+          await createUserWithEmailAndPassword(auth, email, password);
+        } else {
+          await signInWithEmailAndPassword(auth, email, password);
+        }
+        if (window.sfx) sfx.playSuccess();
+        closeAuthModal();
+      } catch (err) {
+        console.error('Email Auth Error:', err);
+        showAuthError(err.message);
+      }
+    };
+
+    function showAuthError(msg) {
+      const box = document.getElementById('authErrorMsg');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    window.handleSignOut = async function() {
+      if (window.sfx) sfx.playClick();
+      if (confirm('Sign out of PairDesk?')) {
+        await signOut(auth);
+      }
+    };
+
+    // Audio SFX toggle
+    window.toggleAudioSfx = function() {
+      if (window.sfx) {
+        const isMuted = sfx.toggleMute();
+        const icon = document.querySelector('#sfxBtn i');
+        if (isMuted) {
+          icon.className = 'fa-solid fa-volume-xmark text-sm text-gray-500';
+        } else {
+          icon.className = 'fa-solid fa-volume-high text-sm text-emerald-400';
+        }
+      }
+    };
+
+    // ================================================================
+    // ONBOARDING WIZARD LOGIC
+    // ================================================================
+    let selectedPurpose = 'personal';
+    let selectedPersonaId = 'executive';
+
+    window.selectPurpose = function(p) {
+      if (window.sfx) sfx.playClick();
+      selectedPurpose = p;
+      currentAgentConfig.purpose = p;
+      if (p === 'personal') {
+        document.getElementById('optPersonal').className = 'p-6 rounded-xl border border-emerald-500/40 bg-emerald-500/10 cursor-pointer transition space-y-3';
+        document.getElementById('optBusiness').className = 'p-6 rounded-xl border border-gray-800 bg-[#121c22] cursor-pointer transition space-y-3';
+      } else {
+        document.getElementById('optBusiness').className = 'p-6 rounded-xl border border-emerald-500/40 bg-emerald-500/10 cursor-pointer transition space-y-3';
+        document.getElementById('optPersonal').className = 'p-6 rounded-xl border border-gray-800 bg-[#121c22] cursor-pointer transition space-y-3';
+      }
+    };
+
+    window.goToOnboardStep = function(step) {
+      if (window.sfx) sfx.playSwitch();
+      [1, 2, 3, 4].forEach(s => {
+        document.getElementById('onboardStep' + s).classList.add('hidden');
+        const badge = document.getElementById('stepBadge' + s);
+        if (s < step) {
+          badge.className = 'w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold step-done';
+          badge.innerHTML = '<i class="fa-solid fa-check text-[10px]"></i>';
+        } else if (s === step) {
+          badge.className = 'w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold step-active';
+          badge.textContent = s;
+        } else {
+          badge.className = 'w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-gray-800 text-gray-400';
+          badge.textContent = s;
+        }
+      });
+      document.getElementById('onboardStep' + step).classList.remove('hidden');
+
+      if (step === 4) {
+        fetchQrCodeForOnboarding();
+      }
+    };
+
+    function renderOnboardingPersonas() {
+      const container = document.getElementById('personaOptionsGrid');
+      if (!container) return;
+
+      container.innerHTML = Object.values(PERSONA_TEMPLATES).map(tmpl => `
+        <div onclick="selectOnboardPersona('${tmpl.id}')" id="obPersonaCard_${tmpl.id}" class="p-4 rounded-xl border ${tmpl.id === 'executive' ? 'border-emerald-500/50 bg-emerald-500/10' : 'border-gray-800 bg-[#142028]'} cursor-pointer hover:border-emerald-500/40 transition space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="w-8 h-8 rounded-lg bg-gray-800 ${tmpl.color} flex items-center justify-center text-sm"><i class="fa-solid ${tmpl.icon}"></i></span>
+            <span class="text-[10px] font-bold text-gray-400">Agent: ${tmpl.agentName}</span>
+          </div>
+          <h4 class="font-bold text-white text-sm">${tmpl.title}</h4>
+          <p class="text-[11px] text-gray-400 line-clamp-2">${tmpl.work}</p>
+        </div>
+      `).join('');
+    }
+
+    window.selectOnboardPersona = function(id) {
+      if (window.sfx) sfx.playClick();
+      selectedPersonaId = id;
+      const tmpl = PERSONA_TEMPLATES[id];
+      if (tmpl) {
+        currentAgentConfig.persona = id;
+        currentAgentConfig.agentName = tmpl.agentName;
+        currentAgentConfig.title = tmpl.title;
+        currentAgentConfig.workDetails = tmpl.work;
+        currentAgentConfig.passMessageNote = tmpl.passNote;
+
+        document.getElementById('obAgentName').value = tmpl.agentName;
+        document.getElementById('obWorkDetails').value = tmpl.work;
+      }
+
+      Object.keys(PERSONA_TEMPLATES).forEach(k => {
+        const el = document.getElementById('obPersonaCard_' + k);
+        if (el) {
+          el.className = k === id ? 'p-4 rounded-xl border border-emerald-500/50 bg-emerald-500/10 cursor-pointer space-y-2' : 'p-4 rounded-xl border border-gray-800 bg-[#142028] cursor-pointer space-y-2';
+        }
+      });
+    };
+
+    window.updateObDelay = function(val) {
+      document.getElementById('obDelayDisplay').textContent = val + ' seconds';
+      currentAgentConfig.replyDelaySeconds = parseInt(val, 10);
+    };
+
+    window.finishOnboardingTraining = async function() {
+      if (window.sfx) sfx.playSuccess();
+      currentAgentConfig.agentName = document.getElementById('obAgentName').value.trim() || 'Alex';
+      currentAgentConfig.ownerName = document.getElementById('obOwnerName').value.trim() || 'Priyank';
+      currentAgentConfig.workDetails = document.getElementById('obWorkDetails').value.trim();
+      currentAgentConfig.onboardingComplete = true;
+
+      // Save to Firestore
+      if (currentUser) {
+        try {
+          await setDoc(doc(db, 'users', currentUser.uid), currentAgentConfig, { merge: true });
+          console.log('[PairDesk] Onboarding completed and synced to Firestore.');
+        } catch (e) {
+          console.warn('Firestore write error:', e);
+        }
+      }
+
+      goToOnboardStep(4);
+    };
+
+    async function fetchQrCodeForOnboarding() {
+      try {
+        const res = await fetch('/api/qr');
+        const data = await res.json();
+        const img = document.getElementById('obQrImage');
+        const loading = document.getElementById('obQrLoading');
+
+        if (data.qrDataUrl) {
+          img.src = data.qrDataUrl;
+          img.classList.remove('hidden');
+          loading.classList.add('hidden');
+        }
+      } catch (err) {
+        console.error('Error fetching onboarding QR:', err);
+      }
+    }
+
+    // ================================================================
+    // DASHBOARD LOGIC
+    // ================================================================
+    window.switchDashTab = function(tab) {
+      if (window.sfx) sfx.playSwitch();
+      ['Simulator', 'Knowledge', 'Inbox', 'Channels'].forEach(t => {
+        const content = document.getElementById('dashTab' + t);
+        const btn = document.getElementById('dtabBtn' + t.slice(0, 4));
+        if (content) content.classList.add('hidden');
+        if (btn) btn.className = 'px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white flex items-center gap-2';
+      });
+
+      const activeContent = document.getElementById('dashTab' + tab.charAt(0).toUpperCase() + tab.slice(1));
+      const activeBtn = document.getElementById('dtabBtn' + tab.slice(0, 4));
+      if (activeContent) activeContent.classList.remove('hidden');
+      if (activeBtn) activeBtn.className = 'px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#142028] border border-gray-700 flex items-center gap-2';
+
+      if (tab === 'inbox') fetchDashInbox();
+    };
+
+    async function loadDashboardData() {
       try {
         const res = await fetch('/api/status');
         const data = await res.json();
-        currentProfile = data.profile;
 
-        // Update WhatsApp status
-        const wa = data.whatsapp;
-        const pill = document.getElementById('connStatusPill');
-        const headerBadge = document.getElementById('headerBadge');
-        const qrSection = document.getElementById('qrSection');
-        const connectedSection = document.getElementById('connectedSection');
-        const qrImg = document.getElementById('qrImage');
-        const qrLoading = document.getElementById('qrLoading');
+        // Update Agent Header Card
+        document.getElementById('dashAgentName').textContent = currentAgentConfig.agentName || 'Alex';
+        document.getElementById('dashAgentPersonaTag').textContent = currentAgentConfig.title || 'Executive Gatekeeper';
+        document.getElementById('dashPhoneDisplay').textContent = '+' + (data.whatsapp.userPhone || '919341819216');
 
-        if (wa.status === 'connected') {
-          pill.textContent = '● Connected';
-          pill.className = 'text-xs px-2 py-0.5 rounded font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
-          headerBadge.textContent = 'Active (Linked to ' + (wa.userPhone || 'Phone') + ')';
-          headerBadge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-medium';
+        // Form Fields
+        document.getElementById('dkAgentName').value = currentAgentConfig.agentName || 'Alex';
+        document.getElementById('dkOwnerName').value = currentAgentConfig.ownerName || 'Priyank';
+        document.getElementById('dkTitle').value = currentAgentConfig.title || '';
+        document.getElementById('dkWork').value = currentAgentConfig.workDetails || '';
+        document.getElementById('dkPassNote').value = currentAgentConfig.passMessageNote || '';
 
-          qrSection.classList.add('hidden');
-          connectedSection.classList.remove('hidden');
-          document.getElementById('connectedPhone').textContent = '+' + (wa.userPhone || 'Phone');
-          document.getElementById('connectedName').textContent = (wa.userName || 'Priyank') + ' (WhatsApp Web Linked)';
-          document.getElementById('connectedTime').textContent = wa.lastConnectedAt ? new Date(wa.lastConnectedAt).toLocaleTimeString() : 'Just now';
-        } else if (wa.status === 'waiting_qr') {
-          pill.textContent = 'Scan QR Code';
-          pill.className = 'text-xs px-2 py-0.5 rounded font-medium bg-amber-500/20 text-amber-400 border border-amber-500/30';
-          headerBadge.textContent = 'Waiting for QR Scan';
-          headerBadge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 font-medium';
+        // Simulator Titles
+        document.getElementById('dashSimHeaderTitle').textContent = `${currentAgentConfig.agentName} (PairDesk Agent)`;
+        document.getElementById('dashSimAgentBubbleTitle').textContent = `${currentAgentConfig.agentName} • PairDesk`;
+      } catch (e) {
+        console.error('Error loading dashboard data:', e);
+      }
+    }
 
-          connectedSection.classList.add('hidden');
-          qrSection.classList.remove('hidden');
+    window.saveDashKnowledge = async function(e) {
+      e.preventDefault();
+      if (window.sfx) sfx.playSuccess();
 
-          if (wa.qrDataUrl) {
-            qrImg.src = wa.qrDataUrl;
-            qrImg.classList.remove('hidden');
-            qrLoading.classList.add('hidden');
-          }
-        } else {
-          pill.textContent = 'Disconnected';
-          pill.className = 'text-xs px-2 py-0.5 rounded font-medium bg-gray-700 text-gray-300';
-          headerBadge.textContent = 'Offline';
-          headerBadge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-gray-700 text-gray-300 font-medium';
+      currentAgentConfig.agentName = document.getElementById('dkAgentName').value;
+      currentAgentConfig.ownerName = document.getElementById('dkOwnerName').value;
+      currentAgentConfig.title = document.getElementById('dkTitle').value;
+      currentAgentConfig.workDetails = document.getElementById('dkWork').value;
+      currentAgentConfig.passMessageNote = document.getElementById('dkPassNote').value;
+
+      // Sync to Firestore
+      if (currentUser) {
+        try {
+          await setDoc(doc(db, 'users', currentUser.uid), currentAgentConfig, { merge: true });
+        } catch (err) {
+          console.warn('Firestore write warning:', err);
         }
-
-        // Update Profile UI
-        document.getElementById('quickStatusSelect').value = data.profile.currentStatus;
-        document.getElementById('autoReplyToggle').checked = data.profile.autoReplyEnabled;
-        document.getElementById('delaySlider').value = data.profile.replyDelaySeconds;
-        document.getElementById('delayDisplay').textContent = data.profile.replyDelaySeconds + 's';
-        document.getElementById('statusMessageInput').value = data.profile.statusMessage;
-        document.getElementById('inboxBadge').textContent = data.unreadCount || 0;
-
-        // Populate knowledge form
-        document.getElementById('profName').value = data.profile.name || '';
-        document.getElementById('profTitle').value = data.profile.title || '';
-        document.getElementById('profBio').value = data.profile.bio || '';
-        document.getElementById('profWork').value = data.profile.workDetails || '';
-        document.getElementById('profPassNote').value = data.profile.passMessageNote || '';
-        document.getElementById('profGeminiKey').value = data.profile.geminiApiKey || '';
-
-      } catch (err) {
-        console.error('Error fetching status:', err);
       }
-    }
 
-    async function updateQuickStatus() {
-      const status = document.getElementById('quickStatusSelect').value;
+      // Sync to local server
       await fetch('/api/profile', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ currentStatus: status })
+        body: JSON.stringify(currentAgentConfig)
       });
-      fetchStatus();
-    }
 
-    async function toggleAutoReply() {
-      const enabled = document.getElementById('autoReplyToggle').checked;
+      alert('Knowledge base saved to Cloud Firestore!');
+      loadDashboardData();
+    };
+
+    window.updateDashStatus = async function() {
+      if (window.sfx) sfx.playSwitch();
+      const st = document.getElementById('dashStatusSelect').value;
+      currentAgentConfig.status = st;
       await fetch('/api/profile', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ autoReplyEnabled: enabled })
+        body: JSON.stringify({ currentStatus: st })
       });
-      fetchStatus();
-    }
+    };
 
-    function updateDelayDisplay(val) {
-      document.getElementById('delayDisplay').textContent = val + 's';
-    }
-
-    async function saveDelay(val) {
-      await fetch('/api/profile', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ replyDelaySeconds: parseInt(val, 10) })
-      });
-      fetchStatus();
-    }
-
-    async function saveStatusMessage() {
-      const val = document.getElementById('statusMessageInput').value;
-      await fetch('/api/profile', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ statusMessage: val })
-      });
-      fetchStatus();
-    }
-
-    async function saveProfile(e) {
+    window.handleDashSimSend = async function(e) {
       e.preventDefault();
-      const body = {
-        name: document.getElementById('profName').value,
-        title: document.getElementById('profTitle').value,
-        bio: document.getElementById('profBio').value,
-        workDetails: document.getElementById('profWork').value,
-        passMessageNote: document.getElementById('profPassNote').value,
-        geminiApiKey: document.getElementById('profGeminiKey').value
-      };
-      const res = await fetch('/api/profile', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      });
-      if (res.ok) {
-        alert('Profile & Knowledge saved successfully!');
-        fetchStatus();
-      }
-    }
-
-    async function logoutDevice() {
-      if (confirm('Are you sure you want to unlink your WhatsApp device?')) {
-        await fetch('/api/logout', { method: 'POST' });
-        fetchStatus();
-      }
-    }
-
-    function switchTab(tab) {
-      ['simulator', 'inbox', 'knowledge'].forEach(t => {
-        const cap = t.charAt(0).toUpperCase() + t.slice(1);
-        document.getElementById('tab' + cap).classList.add('hidden');
-        document.getElementById('tabBtn' + cap).className = 'px-4 py-2 rounded-lg text-sm font-semibold text-gray-400 hover:text-white flex items-center gap-2';
-      });
-
-      const activeCap = tab.charAt(0).toUpperCase() + tab.slice(1);
-      document.getElementById('tab' + activeCap).classList.remove('hidden');
-      document.getElementById('tabBtn' + activeCap).className = 'px-4 py-2 rounded-lg text-sm font-semibold text-white bg-[#202c33] border border-[#2a3942] flex items-center gap-2';
-
-      if (tab === 'inbox') fetchMessages();
-    }
-
-    async function handleSendSimulator(e) {
-      e.preventDefault();
-      const input = document.getElementById('simInput');
-      const senderName = document.getElementById('simSenderName').value || 'Friend';
+      const input = document.getElementById('dashSimInput');
+      const sender = document.getElementById('dashSimSender').value.trim() || 'Contact';
       const text = input.value.trim();
       if (!text) return;
 
       input.value = '';
-      const chatBox = document.getElementById('chatMessages');
+      if (window.sfx) sfx.playClick();
 
-      // Append user bubble
+      const box = document.getElementById('dashSimMessages');
       const userBubble = document.createElement('div');
       userBubble.className = 'flex justify-end';
       userBubble.innerHTML = `
-        <div class="bubble-out px-4 py-2.5 max-w-md text-sm shadow-md">
-          <div class="text-[11px] font-semibold text-emerald-300 mb-1">${escapeHtml(senderName)}</div>
+        <div class="bubble-out px-4 py-2.5 max-w-md text-sm shadow">
+          <div class="text-[11px] font-semibold text-emerald-300 mb-1">${escapeHtml(sender)}</div>
           ${escapeHtml(text)}
           <div class="text-[10px] text-gray-300 text-right mt-1">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
         </div>
       `;
-      chatBox.appendChild(userBubble);
-      chatBox.scrollTop = chatBox.scrollHeight;
+      box.appendChild(userBubble);
+      box.scrollTop = box.scrollHeight;
 
-      // Show typing indicator
-      const typing = document.getElementById('typingIndicator');
-      typing.classList.remove('hidden');
+      document.getElementById('dashSimTyping').classList.remove('hidden');
 
       try {
         const res = await fetch('/api/simulate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: text, senderName })
+          body: JSON.stringify({ message: text, senderName: sender })
         });
         const data = await res.json();
-        typing.classList.add('hidden');
+        document.getElementById('dashSimTyping').classList.add('hidden');
+        if (window.sfx) sfx.playNotification();
 
-        // Append assistant bubble
         const aiBubble = document.createElement('div');
         aiBubble.className = 'flex justify-start';
         aiBubble.innerHTML = `
-          <div class="bubble-in px-4 py-2.5 max-w-md text-sm shadow-md">
-            <div class="text-[11px] font-semibold text-emerald-400 mb-1">Priyank's AI Assistant ${data.messageRelayed ? '<span class="text-[10px] text-amber-400 bg-amber-500/20 px-1.5 py-0.5 rounded ml-1">Relayed to Inbox</span>' : ''}</div>
+          <div class="bubble-in px-4 py-2.5 max-w-md text-sm shadow">
+            <div class="text-[11px] font-semibold text-emerald-400 mb-1">${escapeHtml(currentAgentConfig.agentName)} • PairDesk</div>
             ${escapeHtml(data.text).replace(/\\n/g, '<br>')}
             <div class="text-[10px] text-gray-400 text-right mt-1">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
           </div>
         `;
-        chatBox.appendChild(aiBubble);
-        chatBox.scrollTop = chatBox.scrollHeight;
-
-        if (data.messageRelayed) {
-          fetchStatus();
-        }
+        box.appendChild(aiBubble);
+        box.scrollTop = box.scrollHeight;
       } catch (err) {
-        typing.classList.add('hidden');
+        document.getElementById('dashSimTyping').classList.add('hidden');
         console.error('Simulator error:', err);
       }
-    }
+    };
 
-    async function resetSimulator() {
+    window.resetDashSim = async function() {
       await fetch('/api/simulate/reset', { method: 'POST' });
-      document.getElementById('chatMessages').innerHTML = `
-        <div class="text-center my-2">
-          <span class="text-[11px] bg-[#182229] text-gray-400 px-3 py-1 rounded-md border border-[#222e35]">
-            Chat reset. Start a new conversation below.
+      document.getElementById('dashSimMessages').innerHTML = `
+        <div class="text-center my-1">
+          <span class="text-[10px] bg-[#182229] text-gray-400 px-3 py-1 rounded-md border border-gray-800">
+            Chat cleared. Start a new test conversation below.
           </span>
         </div>
       `;
-    }
+    };
 
-    async function fetchMessages() {
+    async function fetchDashInbox() {
       try {
         const res = await fetch('/api/messages');
         const list = await res.json();
-        const container = document.getElementById('messagesList');
+        const container = document.getElementById('dashInboxList');
+        document.getElementById('dashInboxCount').textContent = list.length;
 
         if (!list || list.length === 0) {
           container.innerHTML = `
             <div class="text-center py-12 text-gray-500">
-              <i class="fa-solid fa-envelope-open text-3xl mb-2 text-gray-600"></i>
-              <p class="text-sm">No relayed messages yet.</p>
+              <i class="fa-solid fa-inbox text-3xl mb-2 text-gray-600"></i>
+              <p class="text-xs">No pending messages in your inbox.</p>
             </div>
           `;
           return;
         }
 
         container.innerHTML = list.map(m => `
-          <div class="p-4 bg-[#202c33] rounded-lg border ${m.status === 'unread' ? 'border-amber-500/50 bg-[#24333d]' : 'border-[#2a3942]'} space-y-2">
+          <div class="p-4 bg-[#142028] rounded-xl border border-gray-800 space-y-2">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2">
-                <span class="font-bold text-white text-sm">${escapeHtml(m.senderName)}</span>
-                <span class="text-xs text-gray-400">(${escapeHtml(m.sender)})</span>
-                ${m.status === 'unread' ? '<span class="text-[10px] bg-amber-500 text-black font-bold px-1.5 py-0.5 rounded">NEW</span>' : ''}
+                <span class="font-bold text-white text-xs">${escapeHtml(m.senderName)}</span>
+                <span class="text-[11px] text-gray-400">(${escapeHtml(m.sender)})</span>
+                ${m.status === 'unread' ? '<span class="text-[9px] bg-amber-500 text-black font-bold px-1.5 py-0.2 rounded">NEW</span>' : ''}
               </div>
-              <div class="flex items-center gap-2">
-                <span class="text-xs text-gray-400">${new Date(m.timestamp).toLocaleString()}</span>
-                <button onclick="deleteMessage('${m.id}')" class="text-gray-400 hover:text-rose-400 text-xs px-2 py-1">
-                  <i class="fa-solid fa-trash"></i>
-                </button>
-              </div>
+              <span class="text-[10px] text-gray-500">${new Date(m.timestamp).toLocaleTimeString()}</span>
             </div>
-            <div class="text-sm text-gray-200 bg-[#111b21] p-3 rounded border border-[#222e35]">
+            <div class="text-xs text-gray-200 bg-[#0c1418] p-2.5 rounded border border-gray-800">
               "${escapeHtml(m.originalMessage)}"
-            </div>
-            <div class="flex items-center justify-between text-xs text-gray-400 pt-1">
-              <span><i class="fa-solid fa-sparkles text-emerald-400 mr-1"></i> ${escapeHtml(m.summary)}</span>
-              <div class="flex gap-2">
-                ${m.status === 'unread' ? `<button onclick="markStatus('${m.id}', 'read')" class="text-emerald-400 hover:underline">Mark Read</button>` : ''}
-                ${m.status !== 'replied' ? `<button onclick="markStatus('${m.id}', 'replied')" class="text-blue-400 hover:underline">Mark Replied</button>` : '<span class="text-green-500 font-medium"><i class="fa-solid fa-check"></i> Replied</span>'}
-              </div>
             </div>
           </div>
         `).join('');
-      } catch (err) {
-        console.error('Error fetching messages:', err);
+      } catch (e) {
+        console.error('Error fetching inbox:', e);
       }
     }
 
-    async function markStatus(id, status) {
-      await fetch('/api/messages/' + id, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status })
+    // ================================================================
+    // HOMEPAGE DEMO SIMULATOR LOGIC
+    // ================================================================
+    let activeDemoPersona = 'executive';
+
+    window.switchDemoPersona = function(id) {
+      if (window.sfx) sfx.playSwitch();
+      activeDemoPersona = id;
+      const tmpl = PERSONA_TEMPLATES[id];
+
+      ['Exec', 'Mech', 'Clinic', 'Real'].forEach(p => {
+        const el = document.getElementById('demoPersona' + p);
+        if (el) el.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg text-gray-400 hover:text-white';
       });
-      fetchMessages();
-      fetchStatus();
-    }
 
-    async function deleteMessage(id) {
-      if (confirm('Delete this message?')) {
-        await fetch('/api/messages/' + id, { method: 'DELETE' });
-        fetchMessages();
-        fetchStatus();
+      const activeBtnMap = { executive: 'Exec', mechanic: 'Mech', clinic: 'Clinic', realestate: 'Real' };
+      const btn = document.getElementById('demoPersona' + activeBtnMap[id]);
+      if (btn) btn.className = 'text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-500 text-black shadow';
+
+      document.getElementById('demoAgentTitle').textContent = `${tmpl.agentName} (${tmpl.title})`;
+      document.getElementById('demoAgentName').textContent = `${tmpl.agentName} • PairDesk`;
+      document.getElementById('demoInitialMessage').textContent = tmpl.initialMsg;
+      document.getElementById('demoAvatarIcon').innerHTML = `<i class="fa-solid ${tmpl.icon}"></i>`;
+
+      resetDemoChat();
+    };
+
+    window.handleDemoSend = async function(e) {
+      e.preventDefault();
+      const input = document.getElementById('demoInput');
+      const sender = document.getElementById('demoSenderName').value.trim() || 'Visitor';
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = '';
+      if (window.sfx) sfx.playClick();
+
+      const box = document.getElementById('demoChatMessages');
+      const userBubble = document.createElement('div');
+      userBubble.className = 'flex justify-end';
+      userBubble.innerHTML = `
+        <div class="bubble-out px-4 py-2.5 max-w-md text-sm shadow">
+          <div class="text-[11px] font-semibold text-emerald-300 mb-1">${escapeHtml(sender)}</div>
+          ${escapeHtml(text)}
+          <div class="text-[10px] text-gray-300 text-right mt-1">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+        </div>
+      `;
+      box.appendChild(userBubble);
+      box.scrollTop = box.scrollHeight;
+
+      document.getElementById('demoTypingIndicator').classList.remove('hidden');
+
+      try {
+        const res = await fetch('/api/simulate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text, senderName: sender })
+        });
+        const data = await res.json();
+        document.getElementById('demoTypingIndicator').classList.add('hidden');
+        if (window.sfx) sfx.playNotification();
+
+        const tmpl = PERSONA_TEMPLATES[activeDemoPersona];
+        const aiBubble = document.createElement('div');
+        aiBubble.className = 'flex justify-start';
+        aiBubble.innerHTML = `
+          <div class="bubble-in px-4 py-2.5 max-w-md text-sm shadow">
+            <div class="text-[11px] font-semibold text-emerald-400 mb-1">${escapeHtml(tmpl.agentName)} • PairDesk</div>
+            ${escapeHtml(data.text).replace(/\\n/g, '<br>')}
+            <div class="text-[10px] text-gray-400 text-right mt-1">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+          </div>
+        `;
+        box.appendChild(aiBubble);
+        box.scrollTop = box.scrollHeight;
+      } catch (err) {
+        document.getElementById('demoTypingIndicator').classList.add('hidden');
       }
-    }
+    };
+
+    window.resetDemoChat = function() {
+      const tmpl = PERSONA_TEMPLATES[activeDemoPersona];
+      document.getElementById('demoChatMessages').innerHTML = `
+        <div class="flex justify-start">
+          <div class="bubble-in px-4 py-2.5 max-w-md text-sm shadow">
+            <div class="text-[11px] font-semibold text-emerald-400 mb-1">${tmpl.agentName} • PairDesk</div>
+            <span>${tmpl.initialMsg}</span>
+            <div class="text-[10px] text-gray-400 text-right mt-1">Just now</div>
+          </div>
+        </div>
+      `;
+    };
+
+    window.scrollToSimulator = function() {
+      document.getElementById('demoSection').scrollIntoView({ behavior: 'smooth' });
+    };
 
     function escapeHtml(str) {
       if (!str) return '';
       return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
-
-    // Auto-poll status and messages every 3 seconds
-    setInterval(fetchStatus, 3000);
-    fetchStatus();
   </script>
 </body>
 </html>
