@@ -97,10 +97,13 @@ export class WhatsAppClient {
           if (shouldReconnect) {
             setTimeout(() => this.startConnection(), 3000);
           } else {
-            console.log('[WhatsApp] Logged out. Clearing session files...');
+            console.log('[WhatsApp] Logged out. Clearing session files and generating fresh QR code...');
             try {
               fs.rmSync(AUTH_DIR, { recursive: true, force: true });
             } catch (err) {}
+            this.connectionState.userPhone = null;
+            this.connectionState.userName = null;
+            setTimeout(() => this.startConnection(), 2000);
           }
         } else if (connection === 'open') {
           console.log('[WhatsApp] 🎉 Connection successfully established!');

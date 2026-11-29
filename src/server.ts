@@ -24,6 +24,9 @@ export function createServer() {
   // Get current QR code
   app.get('/api/qr', (_req: Request, res: Response) => {
     const state = whatsappClient.getConnectionState();
+    if (state.status === 'disconnected' && !state.qrDataUrl) {
+      whatsappClient.startConnection();
+    }
     res.json({
       status: state.status,
       qrDataUrl: state.qrDataUrl,

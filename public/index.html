@@ -1320,6 +1320,23 @@
       goToOnboardStep(4);
     };
 
+    function getApiEndpoints(path) {
+      const endpoints = [];
+      if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+        endpoints.push(path);
+      }
+      const customUrl = localStorage.getItem('pairdesk_engine_url');
+      if (customUrl) {
+        endpoints.push(customUrl.replace(/\/$/, '') + path);
+      }
+      // Public cloud tunnel to active engine
+      endpoints.push('https://loose-parks-swim.loca.lt' + path);
+      if (!endpoints.includes(path)) {
+        endpoints.push(path);
+      }
+      return endpoints;
+    }
+
     async function fetchQrCodeForOnboarding() {
       const img = document.getElementById('obQrImage');
       const loading = document.getElementById('obQrLoading');
@@ -1329,17 +1346,19 @@
       img.classList.add('hidden');
       loading.classList.remove('hidden');
       if (statusBox) statusBox.classList.add('hidden');
-      if (loadText) loadText.textContent = 'Connecting to WhatsApp Engine...';
+      if (loadText) loadText.textContent = 'Generating Live WhatsApp QR...';
 
       let qrFound = false;
-      const customUrl = localStorage.getItem('pairdesk_engine_url') || '';
-      const endpoints = customUrl ? [customUrl + '/api/qr', '/api/qr'] : ['/api/qr'];
+      const endpoints = getApiEndpoints('/api/qr');
 
       for (const ep of endpoints) {
         try {
           const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 3500);
-          const res = await fetch(ep, { signal: controller.signal });
+          const timeoutId = setTimeout(() => controller.abort(), 4000);
+          const res = await fetch(ep, {
+            signal: controller.signal,
+            headers: { 'Bypass-Tunnel-Reminder': 'true' }
+          });
           clearTimeout(timeoutId);
 
           const contentType = res.headers.get('content-type') || '';
@@ -1472,28 +1491,35 @@
 
       // Check live backend status if available
       try {
-        const customUrl = localStorage.getItem('pairdesk_engine_url') || '';
-        const endpoint = customUrl ? customUrl + '/api/status' : '/api/status';
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 2500);
-        const res = await fetch(endpoint, { signal: controller.signal });
-        clearTimeout(timeoutId);
+        const endpoints = getApiEndpoints('/api/status');
+        for (const ep of endpoints) {
+          try {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 3000);
+            const res = await fetch(ep, {
+              signal: controller.signal,
+              headers: { 'Bypass-Tunnel-Reminder': 'true' }
+            });
+            clearTimeout(timeoutId);
 
-        const contentType = res.headers.get('content-type') || '';
-        if (contentType.includes('application/json')) {
-          const data = await res.json();
-          if (data && data.whatsapp && data.whatsapp.status === 'connected' && data.whatsapp.userPhone) {
-            pill.textContent = 'Connected';
-            pill.className = 'text-[10px] px-2 py-0.5 rounded font-bold bg-emerald-500/20 text-emerald-400';
-            phoneDisp.textContent = '+' + data.whatsapp.userPhone;
-            currentAgentConfig.whatsappConnected = true;
-            currentAgentConfig.userPhone = data.whatsapp.userPhone;
-            if (connBtn) {
-              connBtn.textContent = 'Disconnect';
-              connBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition';
-              connBtn.onclick = window.disconnectDevice;
+            const contentType = res.headers.get('content-type') || '';
+            if (contentType.includes('application/json')) {
+              const data = await res.json();
+              if (data && data.whatsapp && data.whatsapp.status === 'connected' && data.whatsapp.userPhone) {
+                pill.textContent = 'Connected';
+                pill.className = 'text-[10px] px-2 py-0.5 rounded font-bold bg-emerald-500/20 text-emerald-400';
+                phoneDisp.textContent = '+' + data.whatsapp.userPhone;
+                currentAgentConfig.whatsappConnected = true;
+                currentAgentConfig.userPhone = data.whatsapp.userPhone;
+                if (connBtn) {
+                  connBtn.textContent = 'Disconnect';
+                  connBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition';
+                  connBtn.onclick = window.disconnectDevice;
+                }
+                break;
+              }
             }
-          }
+          } catch(e) {}
         }
       } catch (e) {}
     }
@@ -1528,14 +1554,16 @@
       if (statusBox) statusBox.classList.add('hidden');
 
       let qrFound = false;
-      const customUrl = localStorage.getItem('pairdesk_engine_url') || '';
-      const endpoints = customUrl ? [customUrl + '/api/qr', '/api/qr'] : ['/api/qr'];
+      const endpoints = getApiEndpoints('/api/qr');
 
       for (const ep of endpoints) {
         try {
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), 3500);
-          const res = await fetch(ep, { signal: controller.signal });
+          const res = await fetch(ep, {
+            signal: controller.signal,
+            headers: { 'Bypass-Tunnel-Reminder': 'true' }
+          });
           clearTimeout(timeoutId);
 
           const contentType = res.headers.get('content-type') || '';
