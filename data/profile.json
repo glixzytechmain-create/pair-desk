@@ -1,0 +1,31 @@
+{
+  "name": "Priyank",
+  "title": "Engineer & Builder",
+  "bio": "Passionate about building intelligent software, AI agents, and high-impact applications. Deeply interested in tech, development, and system architectures.",
+  "workDetails": "Currently working on AI agent workflows, software development, full-stack applications, and tech innovations. Usually active during day/evening hours.",
+  "currentStatus": "online",
+  "statusMessage": "Currently in flow / focused on building. May take a little longer to respond personally.",
+  "replyDelaySeconds": 10,
+  "passMessageNote": "I'll make sure Priyank sees your message as soon as he checks his phone!",
+  "faqs": [
+    {
+      "question": "Where is Priyank?",
+      "answer": "Priyank is currently away or occupied with deep work, but I am keeping track of all messages."
+    },
+    {
+      "question": "When will he reply?",
+      "answer": "Priyank usually checks his WhatsApp as soon as he takes a break or finishes his current task."
+    },
+    {
+      "question": "Can I leave a message?",
+      "answer": "Yes absolutely! Please send over your message, request, or proposal, and I will record it in his prioritized inbox."
+    },
+    {
+      "question": "Is it urgent?",
+      "answer": "If it is urgent, please write \"URGENT\" in your message so I can highlight it at the very top of his priority list!"
+    }
+  ],
+  "geminiApiKey": "",
+  "autoReplyEnabled": true,
+  "notifyOnRelay": true
+}

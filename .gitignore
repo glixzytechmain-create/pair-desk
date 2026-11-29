@@ -1,0 +1,6 @@
+node_modules/
+data/auth_info_baileys/
+.env
+.DS_Store
+dist/
+npm-debug.log*

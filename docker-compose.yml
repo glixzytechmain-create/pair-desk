@@ -1,0 +1,14 @@
+services:
+  whatsapp-assistant:
+    build: .
+    container_name: priyank-whatsapp-assistant
+    restart: unless-stopped
+    ports:
+      - "3005:3005"
+    volumes:
+      # Persists WhatsApp authentication keys and messages across restarts
+      - ./data:/app/data
+    environment:
+      - PORT=3005
+      - NODE_ENV=production
+      # - GEMINI_API_KEY=your_optional_gemini_key
