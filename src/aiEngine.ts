@@ -193,6 +193,77 @@ CRITICAL RULES:
     };
   }
 
+  private synthesizeSemanticInterviewTurn(
+    ownerName: string,
+    agentName: string,
+    workDetails: string,
+    userAnswers: string[],
+    currentQCount: number,
+    readyToProceed: boolean
+  ): { message: string; thinking: string } {
+    const w = workDetails.toLowerCase();
+    const lastAns = userAnswers.length > 0 ? userAnswers[userAnswers.length - 1] : '';
+
+    // 1. Detect Domain & Vocabulary
+    let domainName = 'Professional Services';
+    let q1 = `To represent your work in ${workDetails} with precision, what are the top 2 or 3 core services or projects clients most frequently reach out to hire you for?`;
+    let q2 = `When prospective clients ask about these, how do you handle pricing or booking (e.g. flat package rates, monthly retainers, or custom estimates)?`;
+    let q3 = `When someone reaches out while you are occupied with deep work or meetings, what reassurance and expected turnaround time should I give them?`;
+    let q4 = `What is an important boundary, minimum project scope, or client requirement you want all new contacts to know upfront?`;
+
+    if (w.match(/\b(ai|software|saas|app|code|developer|web|automation|bot|tech|platform)\b/)) {
+      domainName = 'AI & Software Engineering';
+      q1 = `To represent your AI & tech work accurately, what specific systems (e.g. custom AI agents, web platforms, CRM automations) do clients most frequently reach out to build?`;
+      q2 = lastAns ? `Got it! For ${lastAns.slice(0, 35)}..., how do you typically quote or onboard clients—do you offer fixed milestones, retainers, or start with a discovery consultation?` : `How do you typically structure pricing and onboarding for technical projects?`;
+      q3 = `When a prospective client or technical partner messages while you are coding or in flow mode, what timeline and next steps should I reassure them with?`;
+      q4 = `What is the biggest technical objection or question clients usually have before deciding to work with you?`;
+    } else if (w.match(/\b(dental|dentist|teeth|ortho|clinic|doctor|patient|medical|health)\b/)) {
+      domainName = 'Healthcare & Clinical Practice';
+      q1 = `To represent your clinic with authority, what are the primary procedures or patient concerns (e.g. routine checkups, emergency tooth pain, cosmetic treatments) patients reach out for?`;
+      q2 = `When patients ask about fees or appointments, do you take insurance directly, offer flat consultation fees, or require preliminary diagnostic info first?`;
+      q3 = `If a patient messages with sudden severe pain or an urgent emergency while you are in patient sessions, what exact protocol should I follow?`;
+      q4 = `Are there any specific treatments or age groups that your clinic refers out or does not treat?`;
+    } else if (w.match(/\b(realtor|real estate|property|properties|homes|apartments|buying|selling)\b/)) {
+      domainName = 'Real Estate & Property';
+      q1 = `To represent your real estate business 24/7, do you primarily focus on buyer representation, residential listings, or commercial property?`;
+      q2 = `When prospective buyers or sellers message you, what qualifying details (budget, target neighborhoods, pre-approval status) should I gather before booking a showing?`;
+      q3 = `When you are out hosting open houses or negotiating deals, what message should I send callers so they feel taken care of and don't contact competing agents?`;
+      q4 = `Are there specific geographical areas or price tiers that are your absolute sweet spot?`;
+    } else if (w.match(/\b(design|creative|brand|marketing|social media|content|video|graphics)\b/)) {
+      domainName = 'Creative & Digital Agency';
+      q1 = `To represent your creative work, what types of projects (e.g. brand identity, social campaigns, web design, video production) are your main specialty?`;
+      q2 = `Do you offer set creative packages, or do you require a creative brief before providing custom milestone quotes?`;
+      q3 = `When clients message with rush deadlines or revision requests while you are in creative flow, how should I manage their turnaround expectation?`;
+      q4 = `What assets or materials must a client have ready before you can kick off a project?`;
+    } else if (w.match(/\b(law|lawyer|attorney|legal|counsel)\b/)) {
+      domainName = 'Legal Practice';
+      q1 = `What specific areas of law (e.g. corporate contracts, immigration, litigation, estate planning) do prospective clients consult you for?`;
+      q2 = `Do you charge an initial consultation fee, work on retainer, or offer preliminary case evaluations?`;
+      q3 = `When someone messages with an urgent legal inquiry while you are in court or client sessions, what immediate instruction should I give them?`;
+      q4 = `What jurisdiction or geographic boundaries apply to the clients you represent?`;
+    }
+
+    // 2. Synthesize Dynamic Thinking & Message for the current turn
+    let thinking = '';
+    let message = '';
+
+    if (currentQCount === 0) {
+      thinking = `🧠 Reasoning: Detected ${domainName} domain from intro '${workDetails.slice(0, 45)}...'. Strategy: Probe core service specializations to build an authoritative 24/7 AI persona.`;
+      message = `Hey ${ownerName}! 👋 I'm ${agentName}, your AI assistant. ${q1}`;
+    } else if (currentQCount === 1) {
+      thinking = `🧠 Reasoning: Extracted service capabilities ('${lastAns.slice(0, 45)}...'). Strategy: Uncover commercial policies, pricing structure, and client booking workflow.`;
+      message = `Got that noted down! 💼 ${q2}`;
+    } else if (currentQCount === 2) {
+      thinking = `🧠 Reasoning: Learned pricing and booking rules. Strategy: Identify focus block away notes, response latency guarantees, and emergency triage.`;
+      message = `Understood! ${q3}`;
+    } else if (currentQCount >= 3) {
+      thinking = `🧠 Reasoning: 🎉 Core knowledge threshold achieved (3/3 answers). Enabling 'Save & Proceed'. Strategy: Probing edge-case policies, ideal client fit, and escalation boundaries.`;
+      message = `🎉 Core Knowledge Acquired! I have enough information to represent you on WhatsApp. You can click 'Save Knowledge & Proceed' now, or tell me: ${q4}`;
+    }
+
+    return { message, thinking };
+  }
+
   public async generateInterviewChat(
     intro: {
       ownerName?: string;
@@ -202,7 +273,7 @@ CRITICAL RULES:
     chatHistory: Array<{ role: 'user' | 'assistant'; content: string }>,
     questionCount: number = 0,
     userId: string = 'default'
-  ): Promise<{ message: string; questionCount: number; readyToProceed: boolean }> {
+  ): Promise<{ message: string; thinking: string; questionCount: number; readyToProceed: boolean }> {
     const cleanId = (userId || 'default').trim() || 'default';
     const profile = knowledgeManager.getProfile(cleanId);
     const apiKey = profile.geminiApiKey || process.env.GEMINI_API_KEY || '';
@@ -219,78 +290,59 @@ CRITICAL RULES:
 
     if (aiClient) {
       try {
-        let prompt = '';
-        if (currentQCount === 0 || chatHistory.length === 0) {
-          prompt = `You are ${agentName}, the personal AI Assistant for ${ownerName}.
-You are conducting a quick, warm, interactive onboarding interview on WhatsApp to learn about ${ownerName}'s business so you can represent them 24/7.
-${ownerName}'s intro: "${workDetails}".
+        const transcript = chatHistory.map(m => `${m.role === 'user' ? ownerName : agentName}: ${m.content}`).join('\n');
+        const prompt = `You are ${agentName}, conducting a live onboarding interview for ${ownerName}.
+Owner's Business & Intro: "${workDetails}".
+Answers provided so far (${currentQCount}):
+${transcript || '(Starting interview now)'}
 
-Goal:
-1. Greet ${ownerName} warmly in 1 short sentence as ${agentName}.
-2. Ask Question #1: A sharp, specific, high-info-fetching question about their core services, specialty, or what clients reach out for in "${workDetails}".
-Keep your entire message under 2 short sentences. Conversational, intelligent, and natural.`;
-        } else {
-          prompt = `You are ${agentName}, conducting a knowledge-collection interview for ${ownerName} (${workDetails}).
-Number of answers provided so far: ${currentQCount}.
-
-Interview Transcript so far:
-${chatHistory.map(m => `${m.role === 'user' ? ownerName : agentName}: ${m.content}`).join('\n')}
-
-Goal:
-1. Acknowledge their latest answer with intelligent natural warmth (e.g. "Got it!", "That's super helpful.", "Understood!").
-2. Core Milestone Check:
-   - If user has answered 3 or more questions, you may include:
-     "🎉 Core Knowledge Acquired! I have enough information to represent you on WhatsApp. You can click 'Save Knowledge & Proceed' whenever you're ready, or tell me:"
-   - Then ask the NEXT high-value question probing an area NOT yet covered:
-     * Specific pricing, consultation rates, or package estimates
-     * How clients should book, lead time required, or meeting policies
-     * What specific note or reassurance to pass callers when ${ownerName} is away
-     * Common client objections, questions, or urgent emergency escalation rules
-     * Any specific requests ${ownerName} does NOT handle or refers out
-
-Keep your entire response under 2 short sentences. Do not ask multiple questions.`;
-        }
+TASK:
+Synthesize Question #${currentQCount === 0 ? 1 : nextQCount}.
+You MUST return strictly valid JSON matching this schema:
+{
+  "thinking": "1 sentence of behind-the-scenes reasoning analyzing what information was gathered and what domain knowledge gap you are probing next",
+  "message": "A warm, intelligent 1-2 sentence response to ${ownerName}. ${currentQCount >= 3 ? 'Include: 🎉 Core Knowledge Acquired! You can click Save Knowledge & Proceed now, or tell me: [next question]...' : 'Ask a sharp, highly specific question probing their services, pricing, booking, or away protocols.'}"
+}
+Do not use markdown backticks. Return raw JSON only.`;
 
         const response = await aiClient.models.generateContent({
           model: 'gemini-2.5-flash',
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           config: {
             temperature: 0.6,
-            maxOutputTokens: 250
+            maxOutputTokens: 350
           }
         });
 
-        const text = response.text?.trim();
-        if (text) {
+        let text = response.text?.trim() || '';
+        text = text.replace(/```json/gi, '').replace(/```/g, '').trim();
+        const parsed = JSON.parse(text);
+        if (parsed.message) {
           return {
-            message: text,
+            message: parsed.message,
+            thinking: parsed.thinking || `🧠 Reasoning: Analyzed ${workDetails.slice(0, 30)}... Formulated dynamic question #${nextQCount}.`,
             questionCount: currentQCount === 0 ? 1 : nextQCount,
             readyToProceed
           };
         }
       } catch (err) {
-        console.warn('[AI Engine] Interview generation error, falling back to smart template:', err);
+        console.warn('[AI Engine] Gemini interview generation error, applying semantic knowledge discovery:', err);
       }
     }
 
-    // Dynamic smart fallback (No artificial 5-question limit)
-    let fallbackMsg = '';
-    if (currentQCount === 0) {
-      fallbackMsg = `Hey ${ownerName}! 👋 I'm ${agentName}, your AI assistant. To make sure I represent your ${workDetails.slice(0, 45)} work accurately, what are the top 2 or 3 services or requests clients reach out to you for?`;
-    } else if (currentQCount === 1) {
-      fallbackMsg = `Got that noted down! 💼 How do you handle pricing or booking for these? (e.g., standard rates, consultation fees, or custom estimates?)`;
-    } else if (currentQCount === 2) {
-      fallbackMsg = `Understood! When someone messages you while you are busy, in meetings, or away from your phone, what should I tell them?`;
-    } else if (currentQCount === 3) {
-      fallbackMsg = `🎉 Core Knowledge Acquired! I have enough information to represent you on WhatsApp. You can click 'Save Knowledge & Proceed' now, or tell me: if an urgent request comes in, how should I handle it or where should they reach out?`;
-    } else if (currentQCount === 4) {
-      fallbackMsg = `Great! Is there any common question or objection clients often ask that you'd like me to know the answer to?`;
-    } else {
-      fallbackMsg = `Awesome! I've noted that down. Is there any other special instruction or preference you'd like me to follow when talking to your contacts?`;
-    }
+    // Semantic Knowledge Discovery Brain (Dynamic, domain-aware, non-static)
+    const { message, thinking } = this.synthesizeSemanticInterviewTurn(
+      ownerName,
+      agentName,
+      workDetails,
+      userAnswers,
+      currentQCount,
+      readyToProceed
+    );
 
     return {
-      message: fallbackMsg,
+      message,
+      thinking,
       questionCount: currentQCount === 0 ? 1 : nextQCount,
       readyToProceed
     };
@@ -428,8 +480,10 @@ Respond ONLY with the JSON object. Do not wrap in markdown or backticks.`;
       timestamp: Date.now()
     });
 
-    // Use Gemini if user provided an API key OR server GEMINI_API_KEY is available
-    const apiKey = profile.geminiApiKey || process.env.GEMINI_API_KEY || '';
+    // Pro mode toggle: Pro uses Gemini API key for that specific user. Free uses our Zero-Cost Neural Model.
+    const isPro = profile.plan === 'pro';
+    const hasCustomKey = !!(profile.geminiApiKey && profile.geminiApiKey.trim());
+    const apiKey = (isPro || hasCustomKey) ? (profile.geminiApiKey || process.env.GEMINI_API_KEY || '') : '';
     const aiClient = apiKey ? this.getGenAI(apiKey) : null;
 
     let reply = '';
@@ -659,17 +713,38 @@ BEHAVIOR GUIDELINES:
     }
 
     // 11. Check FAQs (Custom Knowledge Base)
+    const faqStopWords = new Set(['what', 'when', 'where', 'which', 'will', 'they', 'your', 'have', 'from', 'about', 'does', 'with', 'this', 'that', 'there', 'please', 'tell']);
     for (const faq of profile.faqs) {
-      const qWords = faq.question.toLowerCase().split(/\s+/).filter(w => w.length > 3);
+      const cleanFaqQ = faq.question.toLowerCase().replace(/[^a-z0-9\s]/g, ' ');
+      const qWords = cleanFaqQ.split(/\s+/).filter(w => w.length > 2 && !faqStopWords.has(w));
+      if (qWords.length === 0) continue;
       const matches = qWords.filter(w => text.includes(w));
-      if (matches.length >= Math.min(2, Math.max(1, qWords.length - 1))) {
-        return `${faq.answer}\n\nIs there anything else you'd like to know about this${salutation}?`;
+      if (matches.length >= Math.min(2, qWords.length)) {
+        const leadIns = [
+          `Happy to clarify${salutation}!`,
+          `Great question${salutation}!`,
+          `Here is what you need to know${salutation}:`
+        ];
+        const followUps = [
+          `Does that answer your question, or would you like more details?`,
+          `Feel free to let me know if you need any further details on this!`,
+          `Would you like me to leave a note for ${profile.name} regarding this as well?`
+        ];
+        const lead = leadIns[Math.floor(Math.random() * leadIns.length)];
+        const follow = followUps[Math.floor(Math.random() * followUps.length)];
+        return `${lead} ${faq.answer}\n\n${follow}`;
       }
     }
 
     // 12. Pricing / Rates / Budget / Cost inquiry
     if (text.match(/\b(price|pricing|cost|how much|rates|charge|quote|estimate|fee|fees|budget)\b/i)) {
-      return `${profile.name} customizes quotes and pricing based on the scope and timeline of each project.\n\nIf you share a brief summary of what you're looking for, I'll pass it directly to ${profile.name} so they can provide you with an accurate estimate! 💼`;
+      const pricingStarters = [
+        `Thanks for asking about pricing${salutation}!`,
+        `Glad you reached out regarding pricing${salutation}!`,
+        `Great question on project rates${salutation}!`
+      ];
+      const starter = pricingStarters[Math.floor(Math.random() * pricingStarters.length)];
+      return `${starter} ${profile.name} tailors pricing and project estimates directly to your specific scope and timeline requirements.\n\nCould you share a quick sentence or two about what you're looking for or your expected timeline? I'll pass it straight to ${profile.name} so they can get back to you with an exact estimate! 💼`;
     }
 
     // 13. Where is owner / When will he return / Availability query
@@ -678,7 +753,7 @@ BEHAVIOR GUIDELINES:
       text.includes('available') || text.includes('when can') || text.includes('when will') ||
       text.includes('online') || text.includes('free to talk') || text.includes('free right now')
     ) {
-      return `${profile.name} is currently ${cleanStatus}.\n\nThey usually check messages and respond between focus blocks. If it's urgent, let me know what it's regarding and I'll flag it for them right away!`;
+      return `${profile.name} is currently ${cleanStatus}.\n\nThey regularly check incoming messages between focus blocks. If your matter is time-sensitive, just tell me what it's regarding and I'll make sure it's at the top of their list! ⏱️`;
     }
 
     // 14. Scheduling / Meeting / Demo Booking
@@ -688,9 +763,9 @@ BEHAVIOR GUIDELINES:
       text.includes('zoom') || text.includes('google meet') || text.includes('calendar')
     ) {
       if (isTimeOrSlot) {
-        return `Got that noted down! 📅 I've added your preferred time ("${userMessage}") to ${profile.name}'s calendar notes. They will review it and confirm with you as soon as they're back at their desk. ${profile.passMessageNote}`;
+        return `Got that noted down! 📅 I've added your preferred window ("${userMessage}") to ${profile.name}'s calendar notes. They will review it and confirm with you as soon as they're back at their desk. ${profile.passMessageNote}`;
       }
-      return `I'd love to help set that up! 📅 What day and time works best for you? Let me know your preference and I'll log it for ${profile.name} to confirm.`;
+      return `I'd be glad to help arrange that! 📅 What day and general time window works best for your schedule? Let me know your preference and I'll log it for ${profile.name} to confirm.`;
     }
 
     // 15. What does owner do / About work / Business / Portfolio / Projects / Services
@@ -701,7 +776,7 @@ BEHAVIOR GUIDELINES:
       text.includes('about') || text.includes('services') || text.includes('portfolio') ||
       text.includes('agency') || text.includes('firm') || text.includes('trade')
     ) {
-      return `${profile.name} is a ${profile.title}.\n\n💼 Current Focus & Services:\n${profile.workDetails}\n\nWere you looking for details on a specific project, service, or collaboration?`;
+      return `Glad you asked${salutation}! ${profile.name} is a ${profile.title}.\n\n💼 Core Focus & Expertise:\n${profile.workDetails}\n\nWere you looking to explore a specific project or collaborate together? Feel free to tell me what you have in mind!`;
     }
 
     // 16. Urgent / Emergency
@@ -727,7 +802,12 @@ BEHAVIOR GUIDELINES:
     // 18. Initial Greeting / "Hi" / "Hello"
     if (text.match(/^(hi|hello|hey|hola|namaste|yo|good morning|morning|good afternoon|afternoon|good evening|evening)(\s+.*)?$/i)) {
       if (!hasHistory || isInitialGreeting) {
-        return `Hey${salutation}! 👋\n\n${profile.name} is currently ${cleanStatus}. I'm their personal AI assistant.\n\nFeel free to leave a message, or let me know what you need — I can answer questions about their work or pass your note directly to them!`;
+        const greetings = [
+          `Hey${salutation}! 👋\n\n${profile.name} is currently ${cleanStatus}, so I'm stepping in as their personal AI assistant.\n\nFeel free to ask about their services or leave a note, and I'll make sure they receive it directly!`,
+          `Hello${salutation}! 😊\n\nI'm ${profile.name}'s AI assistant. ${profile.name} is currently ${cleanStatus}.\n\nWhat can I help you with today? I can answer questions about their work or relay a message right away.`,
+          `Hi${salutation}! Great to hear from you. 🌟\n\n${profile.name} is tied up with ${cleanStatus} at the moment. How can I help you, or would you like to leave a note for when they check in?`
+        ];
+        return greetings[Math.floor(Math.random() * greetings.length)];
       }
       return `Hey again${salutation}! How can I help you? I can answer questions about ${profile.name}'s work or relay a message to them.`;
     }

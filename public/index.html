@@ -623,6 +623,23 @@
             <i class="fa-solid fa-sparkles"></i> Save Knowledge & Proceed to Connect (Step 5) ➔
           </button>
         </div>
+      <!-- Live Behind-The-Scenes AI Thinking Box -->
+      <div id="obInterviewThinkingBox" class="p-3 rounded-xl bg-[#111c22] border border-emerald-500/30 flex items-start space-x-3 transition-all duration-300 shadow-md">
+        <div class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 text-xs mt-0.5 animate-pulse border border-emerald-500/30">
+          <i class="fa-solid fa-brain"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+              <span>Behind-the-Scenes Neural Reasoning</span>
+              <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+            </span>
+            <span class="text-[10px] text-gray-500 font-mono">Live Reflection</span>
+          </div>
+          <p id="obInterviewThinkingText" class="text-xs text-gray-300 mt-1 font-mono leading-relaxed italic">
+            Analyzing your intro profile and formulating dynamic interview questions...
+          </p>
+        </div>
       </div>
 
       <!-- Chat Dialogue Container -->
@@ -822,6 +839,39 @@
               <i class="fa-solid fa-arrows-rotate"></i>
             </button>
           </div>
+        </div>
+      </div>
+
+      <!-- Account Mode & AI Engine Switcher Card -->
+      <div class="glass-card rounded-2xl p-4 space-y-3.5 border border-gray-800">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center space-x-2.5">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-amber-500/20 to-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm border border-emerald-500/30">
+              <i class="fa-solid fa-microchip"></i>
+            </div>
+            <div>
+              <h4 class="font-bold text-white text-xs">AI Model & Plan</h4>
+              <p class="text-[10px] text-gray-400">Development Switcher</p>
+            </div>
+          </div>
+          <span id="dashPlanBadge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+            Free Tier (Zero-Cost Neural)
+          </span>
+        </div>
+
+        <div class="p-3 bg-[#142028] rounded-xl border border-gray-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-gray-200 flex items-center gap-1.5">
+              <i class="fa-solid fa-bolt text-amber-400"></i> Pro Mode (Gemini)
+            </span>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="dashProToggle" onchange="toggleProPlan(this.checked)" class="sr-only peer">
+              <div class="w-10 h-5 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+            </label>
+          </div>
+          <p id="dashPlanDescription" class="text-[11px] text-gray-400 leading-relaxed">
+            Running on <strong>Zero-Cost Intelligent Neural Brain</strong>. High-speed local semantic reasoning without external API consumption.
+          </p>
         </div>
       </div>
 
@@ -1600,16 +1650,25 @@
         const data = await res.json();
         if (typingBox) typingBox.classList.add('hidden');
 
+        const thinkingEl = document.getElementById('obInterviewThinkingText');
+        if (data.thinking && thinkingEl) {
+          thinkingEl.textContent = data.thinking;
+        }
+
         if (data.message) {
-          appendInterviewBubble('assistant', data.message);
+          appendInterviewBubble('assistant', data.message, data.thinking);
           window.onboardInterviewMessages.push({ role: 'assistant', content: data.message });
           window.onboardQuestionCount = 1;
           if (progressEl) progressEl.textContent = 'Question 1 • Deepening Knowledge';
         }
       } catch (err) {
         if (typingBox) typingBox.classList.add('hidden');
+        const thinkingEl = document.getElementById('obInterviewThinkingText');
+        if (thinkingEl) {
+          thinkingEl.textContent = '🧠 Reasoning: Initiating domain discovery interview probing core services & specialties.';
+        }
         const fallbackMsg = `Hey ${currentAgentConfig.ownerName || 'there'}! 👋 I'm ${currentAgentConfig.agentName || 'Alex'}, your AI assistant. To start representing you in ${currentAgentConfig.workDetails || 'your work'}, what are the top 2 or 3 services or requests clients reach out to you for?`;
-        appendInterviewBubble('assistant', fallbackMsg);
+        appendInterviewBubble('assistant', fallbackMsg, '🧠 Reasoning: Initiating domain discovery interview probing core services.');
         window.onboardInterviewMessages.push({ role: 'assistant', content: fallbackMsg });
         window.onboardQuestionCount = 1;
         if (progressEl) progressEl.textContent = 'Question 1 • Deepening Knowledge';
@@ -1633,7 +1692,7 @@
       goToOnboardStep(step);
     };
 
-    function appendInterviewBubble(role, text) {
+    function appendInterviewBubble(role, text, thinking) {
       const msgBox = document.getElementById('obInterviewMessages');
       if (!msgBox) return;
 
@@ -1648,11 +1707,20 @@
           </div>
         `;
       } else {
+        const thinkingHtml = thinking ? `
+          <div class="mb-1.5 px-2 py-1 rounded-lg bg-[#0b141a]/90 border border-emerald-500/20 text-[10px] text-emerald-400 font-mono flex items-center gap-1.5 shadow-inner">
+            <i class="fa-solid fa-brain text-[10px] text-emerald-400 shrink-0 animate-pulse"></i>
+            <span class="truncate" title="${escapeHtml(thinking)}">${escapeHtml(thinking)}</span>
+          </div>
+        ` : '';
+
         div.innerHTML = `
           <div class="bubble-in px-4 py-2.5 max-w-sm md:max-w-md text-xs shadow rounded-xl border border-gray-800">
-            <div class="text-[10px] font-bold text-emerald-400 mb-1 flex items-center gap-1.5">
-              <i class="fa-solid fa-robot"></i> ${escapeHtml(currentAgentConfig.agentName || 'Alex')}
+            <div class="text-[10px] font-bold text-emerald-400 mb-1 flex items-center justify-between">
+              <span class="flex items-center gap-1.5"><i class="fa-solid fa-robot"></i> ${escapeHtml(currentAgentConfig.agentName || 'Alex')}</span>
+              <span class="text-[9px] text-gray-500 font-mono">Neural Turn</span>
             </div>
+            ${thinkingHtml}
             <p class="text-gray-100 whitespace-pre-wrap leading-relaxed">${escapeHtml(text)}</p>
             <div class="text-[9px] text-gray-400 text-right mt-1">Just now</div>
           </div>
@@ -1700,6 +1768,11 @@
       const typingBox = document.getElementById('obInterviewTyping');
       if (typingBox) typingBox.classList.remove('hidden');
 
+      const thinkingEl = document.getElementById('obInterviewThinkingText');
+      if (thinkingEl) {
+        thinkingEl.textContent = '🧠 Reasoning: Analyzing response against knowledge goals & probing domain gaps...';
+      }
+
       const uid = currentUser ? currentUser.uid : (window.currentUserId || 'default');
 
       try {
@@ -1720,8 +1793,12 @@
         const data = await res.json();
         if (typingBox) typingBox.classList.add('hidden');
 
+        if (data.thinking && thinkingEl) {
+          thinkingEl.textContent = data.thinking;
+        }
+
         if (data.message) {
-          appendInterviewBubble('assistant', data.message);
+          appendInterviewBubble('assistant', data.message, data.thinking);
           window.onboardInterviewMessages.push({ role: 'assistant', content: data.message });
           if (progressEl) {
             if (answeredCount < 3) {
@@ -1740,8 +1817,11 @@
         }
       } catch (err) {
         if (typingBox) typingBox.classList.add('hidden');
+        if (thinkingEl) {
+          thinkingEl.textContent = '🧠 Reasoning: Follow-up question on pricing & scheduling policies formulated.';
+        }
         const fallbackAck = `Got that noted! How do you handle pricing or booking for these requests?`;
-        appendInterviewBubble('assistant', fallbackAck);
+        appendInterviewBubble('assistant', fallbackAck, '🧠 Reasoning: Probing pricing & scheduling policies.');
         window.onboardInterviewMessages.push({ role: 'assistant', content: fallbackAck });
       } finally {
         input.disabled = false;
@@ -2013,6 +2093,30 @@
       document.getElementById('dkWork').value = currentAgentConfig.workDetails || '';
       document.getElementById('dkPassNote').value = currentAgentConfig.passMessageNote || '';
 
+      // Plan Mode sync (Pro vs Free)
+      const isPro = currentAgentConfig.plan === 'pro';
+      const proToggle = document.getElementById('dashProToggle');
+      const planBadge = document.getElementById('dashPlanBadge');
+      const planDesc = document.getElementById('dashPlanDescription');
+
+      if (proToggle) proToggle.checked = isPro;
+      if (planBadge) {
+        if (isPro) {
+          planBadge.textContent = 'Pro Mode (Gemini Powered)';
+          planBadge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/40 shadow-sm';
+        } else {
+          planBadge.textContent = 'Free Tier (Zero-Cost Neural)';
+          planBadge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30';
+        }
+      }
+      if (planDesc) {
+        if (isPro) {
+          planDesc.innerHTML = 'Active: <strong class="text-amber-400">Google Gemini Pro Engine</strong> for this user. Advanced generative responses with dynamic multi-turn comprehension.';
+        } else {
+          planDesc.innerHTML = 'Active: <strong class="text-emerald-400">Zero-Cost Intelligent Neural Brain</strong>. High-speed local semantic reasoning without external API consumption.';
+        }
+      }
+
       document.getElementById('dashSimHeaderTitle').textContent = `${agentName} (PairDesk Agent)`;
       document.getElementById('dashSimAgentBubbleTitle').textContent = `${agentName} • PairDesk`;
 
@@ -2091,6 +2195,66 @@
           } catch(e) {}
         }
       } catch (e) {}
+    }
+
+    window.toggleProPlan = async function(isPro) {
+      if (window.sfx) sfx.playSwitch();
+      const plan = isPro ? 'pro' : 'free';
+      currentAgentConfig.plan = plan;
+
+      const planBadge = document.getElementById('dashPlanBadge');
+      const planDesc = document.getElementById('dashPlanDescription');
+      if (planBadge) {
+        if (isPro) {
+          planBadge.textContent = 'Pro Mode (Gemini Powered)';
+          planBadge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/40 shadow-sm';
+        } else {
+          planBadge.textContent = 'Free Tier (Zero-Cost Neural)';
+          planBadge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30';
+        }
+      }
+      if (planDesc) {
+        if (isPro) {
+          planDesc.innerHTML = 'Active: <strong class="text-amber-400">Google Gemini Pro Engine</strong> for this user. Advanced generative responses with dynamic multi-turn comprehension.';
+        } else {
+          planDesc.innerHTML = 'Active: <strong class="text-emerald-400">Zero-Cost Intelligent Neural Brain</strong>. High-speed local semantic reasoning without external API consumption.';
+        }
+      }
+
+      const uid = currentUser ? currentUser.uid : (window.currentUserId || 'default');
+      if (currentUser) {
+        try {
+          await setDoc(doc(db, 'users', currentUser.uid), { plan }, { merge: true });
+        } catch(e) {
+          console.warn('Error saving plan to Firestore:', e);
+        }
+      }
+      try {
+        await fetch('/api/profile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-user-id': uid },
+          body: JSON.stringify({ plan })
+        });
+      } catch(e) {
+        console.warn('Error saving plan to server:', e);
+      }
+
+      showToast(isPro ? '✨ Switched to Pro Mode (Gemini Engine)' : '⚡ Switched to Free Tier (Zero-Cost Neural)');
+    };
+
+    function showToast(msg) {
+      let toast = document.getElementById('globalToast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'globalToast';
+        toast.className = 'fixed bottom-5 right-5 z-50 bg-[#16222f] border border-emerald-500/40 text-emerald-300 text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 transform transition-all duration-300 translate-y-10 opacity-0';
+        document.body.appendChild(toast);
+      }
+      toast.innerHTML = `<i class="fa-solid fa-sparkles text-emerald-400"></i> <span>${escapeHtml(msg)}</span>`;
+      toast.classList.remove('translate-y-10', 'opacity-0');
+      setTimeout(() => {
+        toast.classList.add('translate-y-10', 'opacity-0');
+      }, 3500);
     }
 
     window.toggleDashQr = async function() {
@@ -2431,9 +2595,13 @@
       try {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 2000);
+        const simUid = currentUser ? currentUser.uid : (window.currentUserId || 'default');
         const res = await fetch('/api/simulate', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'x-user-id': simUid
+          },
           body: JSON.stringify({ message: text, senderName: sender }),
           signal: controller.signal
         });
