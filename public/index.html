@@ -1058,8 +1058,8 @@
               <button type="button" onclick="jumpToKnowledgeSection('# ⛔ Out-of-Scope / Boundaries')" class="px-2.5 py-1 rounded-lg bg-[#142028] hover:bg-emerald-500/20 text-gray-300 hover:text-emerald-300 border border-gray-700 hover:border-emerald-500/40 text-xs font-semibold transition">
                 ⛔ Boundaries
               </button>
-              <button type="button" onclick="insertKnowledgeTemplate()" class="ml-auto px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-semibold border border-gray-700 transition">
-                <i class="fa-solid fa-file-circle-plus text-emerald-400 mr-1"></i> Master Template
+              <button type="button" id="btnInsertKnowledgeTemplate" onclick="insertKnowledgeTemplate()" class="ml-auto px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-semibold border border-gray-700 transition" title="Auto-generate a rich, personalized 8-section knowledge base tailored to your trade">
+                <i class="fa-solid fa-wand-magic-sparkles text-emerald-400 mr-1"></i> Auto-Generate from Profile
               </button>
             </div>
           </div>
@@ -1337,15 +1337,15 @@
     let authMode = 'login'; // 'login' or 'signup'
     let currentAgentConfig = {
       purpose: 'personal',
-      persona: 'executive',
+      persona: 'custom',
       agentName: 'Alex',
       ownerName: '',
-      title: 'Personal Executive Gatekeeper',
-      workDetails: 'Building PairDesk AI workflows, managing client requests, and high-impact software.',
+      title: '',
+      workDetails: '',
       replyDelaySeconds: 10,
       passMessageNote: "I'll make sure they see your note as soon as they check in!",
       status: 'online',
-      statusMessage: 'In deep work / focused building',
+      statusMessage: 'Available',
       whatsappConnected: false,
       userPhone: null
     };
@@ -1704,12 +1704,64 @@
       currentAgentConfig.replyDelaySeconds = parseInt(val, 10);
     };
 
-    window.proceedToIntroTraining = function() {
+    // Adaptive Greeting and Dynamic Fallbacks
+    function generateAdaptiveFallbackGreeting(owner, agent, work) {
+      const isHinglish = /[\u0900-\u097F]|(\b(mai|mera|meri|karta|karte|kaam|hu|hai|se|bhi|baaki|aur|hume|plumber|mistri|bijli|dawa)\b)/i.test(work || '');
+      const isPlumber = /(plumb|nal|pipe|leak|tap|fitting|motor|tank)/i.test(work || '');
+      const isElectrician = /(electr|bijli|wiring|fan|switch|light|fuse)/i.test(work || '');
+      const isDoctor = /(doctor|dr\.|clinic|patient|dentist|dental|dawa|medical)/i.test(work || '');
+
+      const cleanName = owner && owner !== 'Owner' && owner !== 'Professional' ? owner : '';
+      const nameSalutation = cleanName ? (isHinglish ? `${cleanName} ji` : cleanName) : (isHinglish ? 'ji' : 'there');
+
+      if (isHinglish) {
+        if (isPlumber) {
+          return `नमस्ते ${nameSalutation}! 👋 मैं ${agent}, आपका AI सहायक हूँ। मुझे आपके काम के बारे में समझ आ गया। आपके पास ग्राहक सबसे ज़्यादा किन कामों (जैसे पाइप लीकेज, नल रिपेयर, मोटर या बाथरूम फिटिंग) के लिए संपर्क करते हैं?`;
+        }
+        if (isElectrician) {
+          return `नमस्ते ${nameSalutation}! 👋 मैं ${agent}, आपका AI सहायक हूँ। आपके पास लोग मुख्य रूप से किन कामों (जैसे वायरिंग, पंखा, MCB/फ्यूज या फिटिंग) के लिए मैसेज या कॉल करते हैं?`;
+        }
+        return `नमस्ते ${nameSalutation}! 👋 मैं ${agent}, आपका AI सहायक हूँ। आपके काम को सही तरीके से संभालने के लिए—आपके पास ग्राहक सबसे ज़्यादा किस काम या सर्विस के लिए संपर्क करते हैं?`;
+      }
+
+      if (isPlumber) {
+        return `Hello ${nameSalutation}! 👋 I'm ${agent}, your AI assistant. To handle client inquiries accurately, what are the top 2 or 3 plumbing or repair services people contact you for most often?`;
+      }
+      if (isDoctor) {
+        return `Hello ${nameSalutation}! 👋 I'm ${agent}, your virtual receptionist. What are the primary consultation types or treatments patients schedule with you?`;
+      }
+      return `Hello ${nameSalutation}! 👋 I'm ${agent}, your AI assistant. To represent you accurately to clients, what are the top 2 or 3 core services people reach out to you for?`;
+    }
+
+    window.proceedToIntroTraining = async function() {
       if (window.sfx) sfx.playClick();
       const defaultOwner = currentUser?.displayName || (currentUser?.email ? currentUser.email.split('@')[0] : 'Owner');
-      currentAgentConfig.agentName = document.getElementById('obAgentName').value.trim() || 'Alex';
-      currentAgentConfig.ownerName = document.getElementById('obOwnerName').value.trim() || defaultOwner;
-      currentAgentConfig.workDetails = document.getElementById('obWorkDetails').value.trim() || 'Professional Services';
+      const rawAgent = document.getElementById('obAgentName')?.value.trim() || 'Alex';
+      const rawOwner = document.getElementById('obOwnerName')?.value.trim() || defaultOwner;
+      const rawWork = document.getElementById('obWorkDetails')?.value.trim() || 'Professional Services';
+
+      currentAgentConfig.agentName = rawAgent;
+      currentAgentConfig.ownerName = rawOwner;
+      currentAgentConfig.workDetails = rawWork;
+
+      try {
+        const uid = currentUser ? currentUser.uid : (window.currentUserId || 'default');
+        const res = await fetch('/api/intro/extract-title', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-user-id': uid },
+          body: JSON.stringify({ ownerName: rawOwner, introText: rawWork })
+        });
+        const meta = await res.json();
+        if (meta && meta.success) {
+          if (meta.title) currentAgentConfig.title = meta.title;
+          if (meta.cleanOwner && meta.cleanOwner !== 'Professional') currentAgentConfig.ownerName = meta.cleanOwner;
+          if (meta.location) currentAgentConfig.location = meta.location;
+          if (meta.trade) currentAgentConfig.trade = meta.trade;
+        }
+      } catch (e) {
+        console.warn('Title extraction network fallback:', e);
+      }
+
       goToOnboardStep(4);
       initiateOnboardTrainingChat();
     };
@@ -1723,7 +1775,7 @@
       window.onboardQuestionCount = 0;
 
       const progressEl = document.getElementById('obInterviewProgressText');
-      if (progressEl) progressEl.textContent = 'Question 1 • Starting';
+      if (progressEl) progressEl.textContent = 'Question 1 of 10 • Starting';
 
       const banner = document.getElementById('obInterviewUnlockBanner');
       if (banner) banner.classList.add('hidden');
@@ -1753,7 +1805,8 @@
             intro: {
               ownerName: currentAgentConfig.ownerName,
               agentName: currentAgentConfig.agentName,
-              workDetails: currentAgentConfig.workDetails
+              workDetails: currentAgentConfig.workDetails,
+              title: currentAgentConfig.title
             },
             messages: [],
             questionCount: 0
@@ -1772,7 +1825,7 @@
           appendInterviewBubble('assistant', data.message, data.thinking);
           window.onboardInterviewMessages.push({ role: 'assistant', content: data.message });
           window.onboardQuestionCount = 1;
-          if (progressEl) progressEl.textContent = 'Question 1 • Deepening Knowledge';
+          if (progressEl) progressEl.textContent = 'Question 1 of 10 • Personalizing';
         }
       } catch (err) {
         if (typingBox) typingBox.classList.add('hidden');
@@ -1780,11 +1833,11 @@
         if (thinkingEl) {
           thinkingEl.textContent = '🧠 Reasoning: Initiating domain discovery interview probing core services & specialties.';
         }
-        const fallbackMsg = `Hey ${currentAgentConfig.ownerName || 'there'}! 👋 I'm ${currentAgentConfig.agentName || 'Alex'}, your AI assistant. To start representing you in ${currentAgentConfig.workDetails || 'your work'}, what are the top 2 or 3 services or requests clients reach out to you for?`;
+        const fallbackMsg = generateAdaptiveFallbackGreeting(currentAgentConfig.ownerName, currentAgentConfig.agentName, currentAgentConfig.workDetails);
         appendInterviewBubble('assistant', fallbackMsg, '🧠 Reasoning: Initiating domain discovery interview probing core services.');
         window.onboardInterviewMessages.push({ role: 'assistant', content: fallbackMsg });
         window.onboardQuestionCount = 1;
-        if (progressEl) progressEl.textContent = 'Question 1 • Deepening Knowledge';
+        if (progressEl) progressEl.textContent = 'Question 1 of 10 • Personalizing';
       }
     };
 
@@ -1863,9 +1916,11 @@
       const progressEl = document.getElementById('obInterviewProgressText');
       if (progressEl) {
         if (answeredCount < 3) {
-          progressEl.textContent = `Personalizing (${answeredCount}/3 core answered)`;
+          progressEl.textContent = `Question ${answeredCount + 1} of 10 • Personalizing`;
+        } else if (answeredCount >= 10) {
+          progressEl.textContent = `🎉 10 of 10 Complete • Full Knowledge`;
         } else {
-          progressEl.textContent = `🎉 Core Ready (${answeredCount} answered)`;
+          progressEl.textContent = `Question ${answeredCount + 1} of 10 • Core Unlocked`;
         }
       }
 
@@ -1875,7 +1930,7 @@
         if (banner) banner.classList.remove('hidden');
         const bottomProceed = document.getElementById('obProceedBtnBottom');
         if (bottomProceed) bottomProceed.classList.remove('hidden');
-        if (window.sfx) sfx.playSuccess();
+        if (answeredCount === 3 && window.sfx) sfx.playSuccess();
       }
 
       const typingBox = document.getElementById('obInterviewTyping');
@@ -1896,7 +1951,8 @@
             intro: {
               ownerName: currentAgentConfig.ownerName,
               agentName: currentAgentConfig.agentName,
-              workDetails: currentAgentConfig.workDetails
+              workDetails: currentAgentConfig.workDetails,
+              title: currentAgentConfig.title
             },
             messages: window.onboardInterviewMessages,
             questionCount: answeredCount
@@ -1914,10 +1970,13 @@
           appendInterviewBubble('assistant', data.message, data.thinking);
           window.onboardInterviewMessages.push({ role: 'assistant', content: data.message });
           if (progressEl) {
+            const nextQ = data.questionCount || (answeredCount + 1);
             if (answeredCount < 3) {
-              progressEl.textContent = `Question ${data.questionCount || (answeredCount + 1)} • Personalizing`;
+              progressEl.textContent = `Question ${Math.min(nextQ, 10)} of 10 • Personalizing`;
+            } else if (answeredCount >= 10) {
+              progressEl.textContent = `🎉 10 of 10 Complete • Full Knowledge`;
             } else {
-              progressEl.textContent = `🎉 Core Ready (${answeredCount} answered)`;
+              progressEl.textContent = `Question ${Math.min(nextQ, 10)} of 10 • Deepening Knowledge`;
             }
           }
         }
@@ -1933,7 +1992,10 @@
         if (thinkingEl) {
           thinkingEl.textContent = '🧠 Reasoning: Follow-up question on pricing & scheduling policies formulated.';
         }
-        const fallbackAck = `Got that noted! How do you handle pricing or booking for these requests?`;
+        const isHinglish = /[\u0900-\u097F]|(\b(mai|mera|meri|karta|karte|kaam|hu|hai|se|bhi|baaki|aur)\b)/i.test(currentAgentConfig.workDetails || '');
+        const fallbackAck = isHinglish 
+          ? `नोट कर लिया! आप इन कामों के लिए विज़िटिंग या सर्विस चार्ज कैसे तय करते हैं?` 
+          : `Got that noted! How do you handle pricing, visiting charges, or booking for these requests?`;
         appendInterviewBubble('assistant', fallbackAck, '🧠 Reasoning: Probing pricing & scheduling policies.');
         window.onboardInterviewMessages.push({ role: 'assistant', content: fallbackAck });
       } finally {
@@ -2230,57 +2292,152 @@
       ta.scrollTop = Math.max(0, (linesBefore - 2) * 22);
     };
 
-    window.insertKnowledgeTemplate = function() {
-      const ta = document.getElementById('dkKnowledgeBaseText');
-      if (!ta) return;
-      if (ta.value.trim().length > 50 && !confirm('Insert the 8-Section Master Template into the editor? (This will overwrite existing text)')) {
-        return;
-      }
-      const owner = document.getElementById('dkOwnerName')?.value || 'Brand / Professional';
-      const agent = document.getElementById('dkAgentName')?.value || 'Alex';
-      ta.value = `# 👤 Identity & Persona
-- Name / Brand: ${owner}
-- AI Gatekeeper: ${agent} (Autonomous WhatsApp Executive Assistant)
-- Role: Professional Specialist & Consultant
-- Bio: Dedicated to providing exceptional services with high quality and rapid execution.
+    function generatePersonalizedFallbackKnowledge(owner, agent, title, work) {
+      const fullText = `${work || ''} ${title || ''}`;
+      const isHinglish = /[\u0900-\u097F]|(\b(mai|mera|meri|karta|karte|kaam|hu|hai|se|bhi|baaki|aur|hume|plumber|mistri|bijli|dawa)\b)/i.test(fullText);
+      const isPlumber = /(plumb|nal|pipe|leak|tap|fitting|motor|tank|sanitary)/i.test(fullText);
+      const isElectrician = /(electr|bijli|wiring|fan|switch|light|fuse|inverter)/i.test(fullText);
+      const isDoctor = /(doctor|dr\.|clinic|patient|dentist|dental|dawa|medical)/i.test(fullText);
+      const isAuto = /(mechanic|garage|car|bike|service|repair|engine|brake)/i.test(fullText);
+
+      const cleanOwner = (owner && owner !== 'Owner' && owner !== 'Brand / Professional') ? owner : 'Professional';
+      const cleanAgent = agent || 'Alex';
+      const cleanTitle = title || (
+        isPlumber ? 'Plumber & Household Repair Specialist' :
+        isElectrician ? 'Electrician & Technical Maintenance Specialist' :
+        isDoctor ? 'Clinic Specialist & Consultant' :
+        isAuto ? 'Automobile Diagnostic & Repair Specialist' :
+        'Professional Specialist'
+      );
+
+      if (isHinglish) {
+        return `# 👤 Identity & Persona
+- Name / Brand: ${cleanOwner}
+- AI Assistant: ${cleanAgent} (WhatsApp AI Sahayak)
+- Role / Pesha: ${cleanTitle}
+- Tone: Polite, direct, helpful Hindi/Hinglish
 
 # 💼 Core Services & Deliverables
-- Service 1: Core specialty consultation & delivery
-- Service 2: Tailored custom execution & project delivery
-- Service 3: Urgent priority review & expedited handling
+${work ? '- ' + work.replace(/\n+/g, '\n- ') : '- ' + cleanTitle + ' sambandhit sabhi repairs aur service calls'}
+- Urgent leakage, fitting aur regular maintenance tasks
 
 # 💰 Pricing & Quotation Policy
-- Standard consultation / base package: Starting at ₹999 / $49
-- Comprehensive custom projects: Custom quote based on project scope
-- Payment terms: 50% advance upon booking, balance upon delivery
+- Visiting / Inspection Charge: ₹150 - ₹300 (kaam confirm hone par adjust)
+- Minor fixes: ₹150 - ₹400
+- Heavy work / installation: Site inspection ke baad transparent fixed quotation
+- Materials / Spare Parts: Dukaan ke actual bill ke anusaar alag se payable
 
 # ⏱️ Turnaround Times & Availability
-- Standard requests: 24 to 48 hours delivery
-- Rush / Expedited projects: Same-day or within 12 hours (additional rush fee applies)
-- WhatsApp response time: Within 10 seconds via AI Gatekeeper; personal replies within 2-4 hours
+- Service Timings: Somvaar se Shanivaar (9:00 AM se 8:00 PM)
+- Emergency Calls: 1-2 ghante me pohochne ki puri koshish
+- Standard Bookings: Same-day ya agle din ka scheduled slot
 
 # 📅 Consultation & Booking Workflow
-- Message your requirements or desired slot here on WhatsApp
-- The AI will gather your project details and book a spot in ${owner}'s calendar
-- Appointments confirmed directly via WhatsApp confirmation link
+- WhatsApp par apna poora address, landmark aur samasya ka photo/video bhejein
+- Time slot fix karke appointment confirm ki jayegi
 
 # 🚨 Urgent Inquiries & Escalation
-- For urgent matters, type "URGENT" or request immediate callback
-- AI will instantly relay high-priority notifications to ${owner}'s phone
+- Emergency (jaise pipe burst, severe leakage, short circuit): Turant direct voice call karein
+- AI turant ${cleanOwner} ko alert bhejega
 
 # ❓ Frequently Asked Questions
-- Q: What are your working hours?
-  A: Monday to Saturday, 9:00 AM – 7:00 PM IST. Messages received after hours are held for morning review.
-- Q: How do we get started?
-  A: Share a brief overview of your requirements right here, and we will share an immediate scope estimate.
-- Q: Where are you located?
-  A: We work remotely with clients worldwide, with primary availability in Indian Standard Time (IST).
+- Q: Kya saaman (spare parts) aap layenge?
+  A: Zaroori parts hum arrange kar sakte hain ya aap dukaan se dila sakte hain. Saaman ka bill alag hota hai.
+- Q: Payment kaise karna hota hai?
+  A: Kaam poora hone par Cash ya UPI (PhonePe, Google Pay, Paytm) se payment kar sakte hain.
 
 # ⛔ Out-of-Scope / Boundaries
-- Direct unscheduled voice calls during deep work blocks
-- Unreasonable delivery demands without prior rush agreement`;
-      updateKnowledgeCharCount();
-      if (window.sfx) sfx.playSuccess();
+- Bina site inspection ke bade civil/structural badlaav ka final estimate nahi
+- Bina emergency ke raat 9 baje ke baad visits nahi`;
+      }
+
+      return `# 👤 Identity & Persona
+- Name / Brand: ${cleanOwner}
+- AI Assistant: ${cleanAgent} (Autonomous WhatsApp Business Assistant)
+- Role: ${cleanTitle}
+- Tone: Friendly, responsive, professional
+
+# 💼 Core Services & Deliverables
+${work ? '- ' + work.replace(/\n+/g, '\n- ') : '- ' + cleanTitle + ' & customer support'}
+- Scheduled services, maintenance, and emergency response
+
+# 💰 Pricing & Quotation Policy
+- Diagnostic / Visiting Fee: ₹200 - ₹500 depending on location
+- Service packages: Quoted transparently based on scope & materials
+- Itemized payment receipts provided upon completion
+
+# ⏱️ Turnaround Times & Availability
+- Working Hours: Monday to Saturday, 9:00 AM – 7:00 PM
+- WhatsApp AI Response: Within 10 seconds 24/7
+- Same-day priority dispatch for urgent requirements
+
+# 📅 Consultation & Booking Workflow
+- Send your address, photos of the issue, and preferred time slot
+- Instant confirmation directly through WhatsApp
+
+# 🚨 Urgent Inquiries & Escalation
+- Urgent situations flagged for immediate direct call or phone callback
+- Live alerts sent directly to ${cleanOwner}
+
+# ❓ Frequently Asked Questions
+- Q: How quickly can you attend to requests?
+  A: Urgent calls are addressed within 1-2 hours; regular bookings within 24 hours.
+- Q: What payment methods are accepted?
+  A: Cash, UPI, Google Pay, PhonePe, and Bank Transfer.
+
+# ⛔ Out-of-Scope / Boundaries
+- Unverified third-party solicitations
+- Requests outside primary operational radius`;
+    }
+
+    window.insertKnowledgeTemplate = async function() {
+      const ta = document.getElementById('dkKnowledgeBaseText');
+      if (!ta) return;
+      if (ta.value.trim().length > 50 && !confirm('Synthesize a deeply personalized Knowledge Base from your current profile? (This will update the editor)')) {
+        return;
+      }
+      const owner = document.getElementById('dkOwnerName')?.value || currentAgentConfig.ownerName || 'Professional';
+      const agent = document.getElementById('dkAgentName')?.value || currentAgentConfig.agentName || 'Alex';
+      const work = document.getElementById('dkWork')?.value || currentAgentConfig.workDetails || '';
+      const title = document.getElementById('dkTitle')?.value || currentAgentConfig.title || '';
+
+      const btn = document.getElementById('btnInsertKnowledgeTemplate');
+      const origBtn = btn ? btn.innerHTML : '';
+      if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-emerald-400 mr-1"></i> Synthesizing...';
+
+      try {
+        const uid = currentUser ? currentUser.uid : (window.currentUserId || 'default');
+        const res = await fetch('/api/curate-knowledge', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-user-id': uid },
+          body: JSON.stringify({
+            ownerName: owner,
+            agentName: agent,
+            workDetails: work,
+            title: title
+          })
+        });
+        const data = await res.json();
+        if (data.profile && data.profile.knowledgeBaseText) {
+          ta.value = data.profile.knowledgeBaseText;
+          currentAgentConfig.knowledgeBaseText = data.profile.knowledgeBaseText;
+          if (data.profile.title) {
+            currentAgentConfig.title = data.profile.title;
+            const dkTitle = document.getElementById('dkTitle');
+            if (dkTitle) dkTitle.value = data.profile.title;
+            const dPersonaTag = document.getElementById('dashAgentPersonaTag');
+            if (dPersonaTag) dPersonaTag.textContent = data.profile.title.split('\n')[0].trim();
+          }
+        } else {
+          ta.value = generatePersonalizedFallbackKnowledge(owner, agent, title, work);
+        }
+      } catch (err) {
+        ta.value = generatePersonalizedFallbackKnowledge(owner, agent, title, work);
+      } finally {
+        if (btn) btn.innerHTML = origBtn;
+        updateKnowledgeCharCount();
+        if (window.sfx) sfx.playSuccess();
+      }
     };
 
     async function loadDashboardData() {
@@ -2288,8 +2445,8 @@
         const defaultOwner = currentUser?.displayName || (currentUser?.email ? currentUser.email.split('@')[0] : 'Owner');
         const ownerName = currentAgentConfig.ownerName || defaultOwner;
         const agentName = currentAgentConfig.agentName || 'Alex';
-        const title = currentAgentConfig.title || 'Personal Executive Gatekeeper';
-        const displayTitle = (title || 'Personal Executive Gatekeeper').split('\n')[0].trim();
+        const title = currentAgentConfig.title || (currentAgentConfig.workDetails ? '' : 'Professional Specialist');
+        const displayTitle = (title || 'AI Specialist').split('\n')[0].trim();
 
         // Update UI cards and inputs safely
         const dAgentName = document.getElementById('dashAgentName');
@@ -2310,35 +2467,7 @@
           if (currentAgentConfig.knowledgeBaseText) {
             kbElem.value = currentAgentConfig.knowledgeBaseText;
           } else {
-            kbElem.value = `# 👤 Identity & Persona
-- Name / Brand: ${ownerName}
-- AI Gatekeeper: ${agentName} (Autonomous WhatsApp Executive Assistant)
-- Role: ${title}
-
-# 💼 Core Services & Deliverables
-${currentAgentConfig.workDetails || '- Professional services, project consulting & execution'}
-
-# 💰 Pricing & Quotation Policy
-- Standard packages and custom scope quotations provided upon review
-
-# ⏱️ Turnaround Times & Availability
-- Standard turnaround: 24 to 48 hours
-- Responding via autonomous assistant within 10 seconds
-
-# 📅 Consultation & Booking Workflow
-- Message inquiries directly on WhatsApp to confirm booking
-
-# 🚨 Urgent Inquiries & Escalation
-- Flag messages with "URGENT" for immediate callback/review
-
-# ❓ Frequently Asked Questions
-- Q: What are your working hours?
-  A: Monday to Saturday, 9am - 7pm IST.
-- Q: How soon can you start?
-  A: Usually within 24-48 hours once details are finalized.
-
-# ⛔ Out-of-Scope / Boundaries
-- Direct unscheduled calls during focused client work sessions`;
+            kbElem.value = generatePersonalizedFallbackKnowledge(ownerName, agentName, title, currentAgentConfig.workDetails);
           }
           if (typeof updateKnowledgeCharCount === 'function') updateKnowledgeCharCount();
         }
