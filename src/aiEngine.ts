@@ -40,6 +40,40 @@ export class AiEngine {
     return first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
   }
 
+  public sanitizeStatusMessage(raw: string, ownerName: string = ''): string {
+    if (!raw) return 'focused on deep work / away from phone';
+    let s = raw.trim();
+    // 1. Strip surrounding quotes, backticks, parentheses
+    s = s.replace(/^["'(`]+|["')`]+$/g, '').trim();
+
+    // 2. Cut off assistant meta instructions like ", tell me i am his assistant i may pass ur message to him"
+    s = s.split(/,\s*(?:tell\s+(?:them|me|him)|say|inform|and\s+tell)/i)[0].trim();
+
+    // 3. Strip leading meta-prompts like "tell them (that)?", "tell him (that)?", "say (that)?", "inform caller", etc.
+    s = s.replace(/^(?:please\s+)?(?:tell\s+(?:them|him|her|me|caller|contacts?|everyone)|say|let\s+(?:them|him|her)\s+know|inform\s+(?:them|him|her))\s+(?:that\s+)?/i, '').trim();
+
+    // 4. Strip leading owner name and auxiliary: "priyank is", "priyank was", "priyank", etc.
+    const escapedOwner = ownerName ? ownerName.split(' ')[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '';
+    if (escapedOwner) {
+      s = s.replace(new RegExp(`^${escapedOwner}(?:\\s+(?:is|was))?\\s+`, 'i'), '').trim();
+    }
+    // Strip leading pronouns: "i am", "he is", "she is", "they are", "we are"
+    s = s.replace(/^(?:i am|i'm|he is|he's|she is|she's|they are|they're|we are|we're)\s+/i, '').trim();
+
+    // 5. Repeatedly strip leading auxiliary words: "is", "was", "currently", "now", "just", "presently"
+    s = s.replace(/^(?:(?:is|was|currently|now|just|presently)\s+)+/i, '').trim();
+
+    // 6. Normalize plain "not available" or "unavailable" to natural phrase
+    if (/^(?:not available|unavailable|offline|busy|away)$/i.test(s)) {
+      return 'away from their phone';
+    }
+
+    // 7. If it ends up empty or too short, return clean default
+    if (!s || s.length < 3) return 'focused on deep work / away from phone';
+
+    return s;
+  }
+
   public async curateUserProfile(
     answers: {
       ownerName?: string;
@@ -101,7 +135,7 @@ CRITICAL RULES:
 4. Output strictly valid JSON.`;
 
         const response = await aiClient.models.generateContent({
-          model: 'gemini-3.8-flash',
+          model: 'gemini-2.5-flash',
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           config: {
             temperature: 0.4,
@@ -178,7 +212,8 @@ CRITICAL RULES:
     const agentName = intro.agentName?.trim() || 'Alex';
     const workDetails = intro.workDetails?.trim() || 'professional services';
 
-    const currentQCount = questionCount;
+    const userAnswers = chatHistory.filter(m => m.role === 'user').map(m => m.content);
+    const currentQCount = userAnswers.length;
     const nextQCount = currentQCount + 1;
     const readyToProceed = currentQCount >= 3;
 
@@ -187,33 +222,37 @@ CRITICAL RULES:
         let prompt = '';
         if (currentQCount === 0 || chatHistory.length === 0) {
           prompt = `You are ${agentName}, the personal AI Assistant for ${ownerName}.
-You are conducting a quick, warm, interactive onboarding interview to learn about ${ownerName}'s business so you can represent them 24/7 on WhatsApp.
+You are conducting a quick, warm, interactive onboarding interview on WhatsApp to learn about ${ownerName}'s business so you can represent them 24/7.
 ${ownerName}'s intro: "${workDetails}".
 
 Goal:
 1. Greet ${ownerName} warmly in 1 short sentence as ${agentName}.
-2. Ask question #1: A sharp, specific question about their core services or what clients typically ask for in "${workDetails}".
-Keep your entire message under 2 short sentences. Conversational and natural.`;
+2. Ask Question #1: A sharp, specific, high-info-fetching question about their core services, specialty, or what clients reach out for in "${workDetails}".
+Keep your entire message under 2 short sentences. Conversational, intelligent, and natural.`;
         } else {
-          prompt = `You are ${agentName}, conducting an onboarding interview for ${ownerName} (${workDetails}).
-Current progress: User just answered Question #${currentQCount} of 5.
+          prompt = `You are ${agentName}, conducting a knowledge-collection interview for ${ownerName} (${workDetails}).
+Number of answers provided so far: ${currentQCount}.
 
-Interview Transcript:
+Interview Transcript so far:
 ${chatHistory.map(m => `${m.role === 'user' ? ownerName : agentName}: ${m.content}`).join('\n')}
 
 Goal:
-1. Briefly acknowledge their previous answer warmly (e.g. "Got it!", "That's super helpful.", "Understood!").
-2. Ask Question #${nextQCount} of 5, digging into:
-${currentQCount === 1 ? '- Pricing, fees, or consultation rates' : ''}
-${currentQCount === 2 ? '- Common emergencies, urgent client requests, or booking rules' : ''}
-${currentQCount === 3 ? '- What to tell callers when you are busy or unavailable' : ''}
-${currentQCount >= 4 ? '- Any specific note or reassurance you always want passed to clients' : ''}
+1. Acknowledge their latest answer with intelligent natural warmth (e.g. "Got it!", "That's super helpful.", "Understood!").
+2. Core Milestone Check:
+   - If user has answered 3 or more questions, you may include:
+     "🎉 Core Knowledge Acquired! I have enough information to represent you on WhatsApp. You can click 'Save Knowledge & Proceed' whenever you're ready, or tell me:"
+   - Then ask the NEXT high-value question probing an area NOT yet covered:
+     * Specific pricing, consultation rates, or package estimates
+     * How clients should book, lead time required, or meeting policies
+     * What specific note or reassurance to pass callers when ${ownerName} is away
+     * Common client objections, questions, or urgent emergency escalation rules
+     * Any specific requests ${ownerName} does NOT handle or refers out
 
 Keep your entire response under 2 short sentences. Do not ask multiple questions.`;
         }
 
         const response = await aiClient.models.generateContent({
-          model: 'gemini-3.8-flash',
+          model: 'gemini-2.5-flash',
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           config: {
             temperature: 0.6,
@@ -234,22 +273,24 @@ Keep your entire response under 2 short sentences. Do not ask multiple questions
       }
     }
 
-    // Dynamic smart fallback
-    const fallbackQuestions = [
-      `Hey ${ownerName}! 👋 I'm ${agentName}, your AI assistant. To make sure I represent you accurately, what are the top 2 or 3 services or requests clients reach out to you for?`,
-      `Got that noted down! 💼 How do you handle pricing or booking for these? (e.g., standard rates, consultation fees, or custom estimates?)`,
-      `Understood! When someone messages you while you are busy, in meetings, or away from your phone, what should I tell them?`,
-      `Great! If an emergency or high-priority request comes in, how should I handle it or where should they reach out?`,
-      `Awesome! Is there any final reassurance or note you'd like me to always pass along to your callers?`
-    ];
-
-    const idx = Math.min(currentQCount, fallbackQuestions.length - 1);
-    const msg = currentQCount === 0 
-      ? fallbackQuestions[0]
-      : `Got it! ${fallbackQuestions[idx]}`;
+    // Dynamic smart fallback (No artificial 5-question limit)
+    let fallbackMsg = '';
+    if (currentQCount === 0) {
+      fallbackMsg = `Hey ${ownerName}! 👋 I'm ${agentName}, your AI assistant. To make sure I represent your ${workDetails.slice(0, 45)} work accurately, what are the top 2 or 3 services or requests clients reach out to you for?`;
+    } else if (currentQCount === 1) {
+      fallbackMsg = `Got that noted down! 💼 How do you handle pricing or booking for these? (e.g., standard rates, consultation fees, or custom estimates?)`;
+    } else if (currentQCount === 2) {
+      fallbackMsg = `Understood! When someone messages you while you are busy, in meetings, or away from your phone, what should I tell them?`;
+    } else if (currentQCount === 3) {
+      fallbackMsg = `🎉 Core Knowledge Acquired! I have enough information to represent you on WhatsApp. You can click 'Save Knowledge & Proceed' now, or tell me: if an urgent request comes in, how should I handle it or where should they reach out?`;
+    } else if (currentQCount === 4) {
+      fallbackMsg = `Great! Is there any common question or objection clients often ask that you'd like me to know the answer to?`;
+    } else {
+      fallbackMsg = `Awesome! I've noted that down. Is there any other special instruction or preference you'd like me to follow when talking to your contacts?`;
+    }
 
     return {
-      message: msg,
+      message: fallbackMsg,
       questionCount: currentQCount === 0 ? 1 : nextQCount,
       readyToProceed
     };
@@ -310,7 +351,7 @@ Include 4 to 6 realistic, highly useful FAQs tailored directly to this user's fi
 Respond ONLY with the JSON object. Do not wrap in markdown or backticks.`;
 
         const response = await aiClient.models.generateContent({
-          model: 'gemini-3.8-flash',
+          model: 'gemini-2.5-flash',
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           config: {
             temperature: 0.4,
@@ -387,10 +428,8 @@ Respond ONLY with the JSON object. Do not wrap in markdown or backticks.`;
       timestamp: Date.now()
     });
 
-    // Only use Gemini if user is on Paid/Pro plan OR has provided their own Gemini API key
-    const isPaid = profile.plan === 'pro';
-    const hasCustomKey = !!(profile.geminiApiKey && profile.geminiApiKey.trim());
-    const apiKey = (isPaid || hasCustomKey) ? (profile.geminiApiKey || process.env.GEMINI_API_KEY || '') : '';
+    // Use Gemini if user provided an API key OR server GEMINI_API_KEY is available
+    const apiKey = profile.geminiApiKey || process.env.GEMINI_API_KEY || '';
     const aiClient = apiKey ? this.getGenAI(apiKey) : null;
 
     let reply = '';
@@ -428,7 +467,7 @@ Respond ONLY with the JSON object. Do not wrap in markdown or backticks.`;
         }
 
         const response = await aiClient.models.generateContent({
-          model: 'gemini-3.8-flash',
+          model: 'gemini-2.5-flash',
           contents: contents as any,
           config: {
             systemInstruction: { parts: [{ text: systemInstruction }] },
@@ -475,13 +514,14 @@ Respond ONLY with the JSON object. Do not wrap in markdown or backticks.`;
   private buildSystemPrompt(profile: UserProfile, senderName: string, isInitialGreeting: boolean): string {
     const cleanSender = this.sanitizeSenderName(senderName);
     const senderDescription = cleanSender ? `Sender's name: ${cleanSender}` : `Sender's personal name: Unknown (do NOT address them as 'WhatsApp', 'User', or 'Friend')`;
+    const cleanStatus = this.sanitizeStatusMessage(profile.statusMessage, profile.name);
 
     return `You are the personal AI Assistant for ${profile.name}.
 You are texting on WhatsApp on behalf of ${profile.name}.
 ${senderDescription}.
 
 CURRENT STATUS OF ${profile.name.toUpperCase()}:
-- Status: ${profile.currentStatus.toUpperCase()} (${profile.statusMessage})
+- Status: ${profile.currentStatus.toUpperCase()} (${cleanStatus})
 - ${profile.name} is currently away or hasn't responded in time to this chat.
 
 BACKGROUND INFO ABOUT ${profile.name.toUpperCase()}:
@@ -560,14 +600,23 @@ BEHAVIOR GUIDELINES:
       return `Sounds good${salutation}! 👍 Let me know if you need anything else.`;
     }
 
-    // 4. Pleasantries: "How are you?" / "How's your day?" / "How's it going?"
+    const cleanStatus = this.sanitizeStatusMessage(profile.statusMessage, profile.name);
+    const ownerFirst = profile.name.split(' ')[0] || 'they';
+    const escapedOwner = profile.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    // 4a. Inquiries specifically about the owner: "How is his day?", "How is he doing?", "How's Priyank doing?"
+    if (text.match(new RegExp(`\\b(how is (?:his|her|their|${escapedOwner}'?s?) day|hows (?:his|her|their|${escapedOwner}'?s?) day|how is (?:he|she|${escapedOwner}) doing|how's (?:he|she|${escapedOwner}) doing|is (?:he|she|${escapedOwner}) doing well|how are things with (?:him|her|${escapedOwner}))\\b`, 'i'))) {
+      return `${ownerFirst}'s day is going great, thank you for asking${salutation}! 😊 ${ownerFirst} is currently ${cleanStatus}, which is why I'm stepping in to manage chats. Did you want me to pass along a quick note or question to ${ownerFirst}?`;
+    }
+
+    // 4b. Pleasantries to the assistant: "How are you?" / "How's your day?" / "How's it going?"
     if (text.match(/\b(how are you|how r u|how are u|how's it going|how is it going|how do you do|what's up|sup|hows your day|how is your day)\b/i)) {
-      return `I'm doing great, thank you for asking${salutation}! 😊 Keeping everything running smoothly while ${profile.name} is away. How's your day going? What can I help you with?`;
+      return `I'm doing great, thank you for asking${salutation}! 😊 Keeping everything running smoothly while ${profile.name} is ${cleanStatus}. How's your day going? What can I help you with?`;
     }
 
     // 5. Voice Call Request / "Can I call you?" / "Call me" / Phone talk
     if (text.match(/\b(can i call|call you|give you a call|voice call|phone call|call me|ring me|talk on phone|on phone)\b/i)) {
-      return `${profile.name} is currently unable to take phone calls (${profile.statusMessage.toLowerCase()}).\n\nIf you drop the details of what you'd like to discuss right here, I'll flag it as high priority so they can call or text you back as soon as they're available!`;
+      return `${profile.name} is currently unable to take phone calls (${cleanStatus}).\n\nIf you drop the details of what you'd like to discuss right here, I'll flag it as high priority so they can call or text you back as soon as they're available!`;
     }
 
     // 6. If assistant previously asked about a preferred meeting slot, time, or demo:
@@ -606,7 +655,7 @@ BEHAVIOR GUIDELINES:
       text.includes('who is this') || text.includes('are you a bot') || text.includes('are you ai') ||
       text.includes('is this an ai') || text.includes('who am i speaking') || text.includes('what do you do')
     ) {
-      return `Hey${salutation}! 😊 I'm ${profile.name}'s personal AI Assistant.\n\n${profile.name} is currently away from their phone (${profile.statusMessage.toLowerCase()}), so I'm stepping in to answer questions, record notes, and make sure important messages don't get missed. What can I help you with today?`;
+      return `Hey${salutation}! 😊 I'm ${profile.name}'s personal AI Assistant.\n\n${profile.name} is currently ${cleanStatus}, so I'm stepping in to answer questions, record notes, and make sure important messages don't get missed. What can I help you with today?`;
     }
 
     // 11. Check FAQs (Custom Knowledge Base)
@@ -629,7 +678,7 @@ BEHAVIOR GUIDELINES:
       text.includes('available') || text.includes('when can') || text.includes('when will') ||
       text.includes('online') || text.includes('free to talk') || text.includes('free right now')
     ) {
-      return `${profile.name} is currently away from their phone (${profile.statusMessage.toLowerCase()}).\n\nThey usually check messages and respond between focus blocks. If it's urgent, let me know what it's regarding and I'll flag it for them right away!`;
+      return `${profile.name} is currently ${cleanStatus}.\n\nThey usually check messages and respond between focus blocks. If it's urgent, let me know what it's regarding and I'll flag it for them right away!`;
     }
 
     // 14. Scheduling / Meeting / Demo Booking
@@ -644,18 +693,25 @@ BEHAVIOR GUIDELINES:
       return `I'd love to help set that up! 📅 What day and time works best for you? Let me know your preference and I'll log it for ${profile.name} to confirm.`;
     }
 
-    // 15. What does owner do / About work / Portfolio / Projects / Services
+    // 15. What does owner do / About work / Business / Portfolio / Projects / Services
     if (
-      text.includes('what do you build') || text.includes('work') || text.includes('project') ||
-      text.includes('skills') || text.includes('background') || text.includes('about') ||
-      text.includes('services') || text.includes('portfolio') || text.includes('company')
+      text.includes('business') || text.includes('company') || text.includes('what do you build') ||
+      text.includes('what does he do') || text.includes('what do you do') || text.includes('work') ||
+      text.includes('project') || text.includes('skills') || text.includes('background') ||
+      text.includes('about') || text.includes('services') || text.includes('portfolio') ||
+      text.includes('agency') || text.includes('firm') || text.includes('trade')
     ) {
-      return `${profile.name} is a ${profile.title}.\n\n💼 Current focus:\n${profile.workDetails}\n\nIf you'd like to discuss a project, proposal, or collaboration, share the details and I'll make sure they see it!`;
+      return `${profile.name} is a ${profile.title}.\n\n💼 Current Focus & Services:\n${profile.workDetails}\n\nWere you looking for details on a specific project, service, or collaboration?`;
     }
 
     // 16. Urgent / Emergency
     if (text.includes('urgent') || text.includes('emergency') || text.includes('asap') || text.includes('critical')) {
       return `Understood! 🚨 I've flagged this message as HIGH PRIORITY for ${profile.name}. As soon as they check in, this will be at the very top of their list!`;
+    }
+
+    // 16b. Confusion: "Huh ?", "What ?", "Wat", "Pardon ?", "Excuse me ?"
+    if (text.match(/^(huh|huh\s*\?+|what\s*\?+|wat\s*\?+|wait\s+what|sorry\s*\?+|pardon\s*\?+|excuse me\s*\?+|i don't get it|idk)\b/i)) {
+      return `Haha no worries${salutation}! Just to clarify: I'm ${profile.name}'s personal AI assistant helping manage their WhatsApp chats while they are ${cleanStatus}. You can ask about their work or leave a note, and I'll pass it right along! 👍`;
     }
 
     // 17. Explicit Relay: Leaving a message / "Tell him..." / "Let him know..." / "Pass this..."
@@ -671,7 +727,7 @@ BEHAVIOR GUIDELINES:
     // 18. Initial Greeting / "Hi" / "Hello"
     if (text.match(/^(hi|hello|hey|hola|namaste|yo|good morning|morning|good afternoon|afternoon|good evening|evening)(\s+.*)?$/i)) {
       if (!hasHistory || isInitialGreeting) {
-        return `Hey${salutation}! 👋\n\n${profile.name} is currently not available (${profile.statusMessage.toLowerCase()}). I'm their AI assistant.\n\nFeel free to leave a message, or let me know what you need — I can answer questions about their work or pass your note directly to them!`;
+        return `Hey${salutation}! 👋\n\n${profile.name} is currently ${cleanStatus}. I'm their personal AI assistant.\n\nFeel free to leave a message, or let me know what you need — I can answer questions about their work or pass your note directly to them!`;
       }
       return `Hey again${salutation}! How can I help you? I can answer questions about ${profile.name}'s work or relay a message to them.`;
     }
@@ -681,8 +737,17 @@ BEHAVIOR GUIDELINES:
       return `Thank you for sharing those details${salutation}! I've noted this down for ${profile.name}. ${profile.passMessageNote}`;
     }
 
-    // 20. Safe Conversational Fallback (NEVER a false "I've logged this" trap)
-    return `Thanks for reaching out${salutation}! I'm keeping an eye on messages for ${profile.name} while they're away. If you have a question or would like to leave a note for them, feel free to drop it right here!`;
+    // 20. Smart Rotating Conversational Fallbacks (Guaranteed ZERO consecutive repetition)
+    const fallbacks = [
+      `Thanks for reaching out${salutation}! I'm keeping an eye on messages for ${profile.name} while they're away. If you have a question or would like to leave a note for them, feel free to drop it right here!`,
+      `Got your message${salutation}! ${profile.name} is currently tied up, but I'm here to help. Is there a specific note or inquiry you'd like me to pass along?`,
+      `Noted${salutation}! Let me know what you need or what you'd like to ask ${profile.name}, and I'll make sure they get the update as soon as they check in.`,
+      `Understood${salutation}! Feel free to share any details, and I'll make sure ${profile.name} sees them directly.`
+    ];
+
+    const freshFallbacks = fallbacks.filter(f => !lastAssistantMsg.includes(f.slice(0, 25).toLowerCase()));
+    const pool = freshFallbacks.length > 0 ? freshFallbacks : fallbacks;
+    return pool[Math.floor(Math.random() * pool.length)];
   }
 }
 

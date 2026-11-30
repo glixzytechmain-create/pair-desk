@@ -598,9 +598,9 @@
             <i class="fa-solid fa-rotate-left text-emerald-400"></i> Retake Interview
           </button>
           <div class="flex items-center gap-2 bg-[#121c22] p-1.5 px-2.5 rounded-xl border border-gray-800 shrink-0">
-            <span class="text-xs font-semibold text-gray-300">Progress:</span>
+            <span class="text-xs font-semibold text-gray-300">Status:</span>
             <span id="obInterviewProgressText" class="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-lg border border-emerald-500/20">
-              0 / 5 Answered
+              Personalizing...
             </span>
           </div>
         </div>
@@ -611,7 +611,7 @@
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div class="flex items-center gap-2 text-emerald-400 font-bold text-sm">
             <i class="fa-solid fa-circle-check text-base"></i>
-            <span>Core Knowledge Acquired! (3/3 Questions Answered)</span>
+            <span>🎉 Core Knowledge Acquired!</span>
           </div>
           <span class="text-[10px] text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded-full font-semibold border border-emerald-500/30">Ready to Launch</span>
         </div>
@@ -1560,7 +1560,7 @@
       window.onboardQuestionCount = 0;
 
       const progressEl = document.getElementById('obInterviewProgressText');
-      if (progressEl) progressEl.textContent = '0 / 5 Answered';
+      if (progressEl) progressEl.textContent = 'Question 1 • Starting';
 
       const banner = document.getElementById('obInterviewUnlockBanner');
       if (banner) banner.classList.add('hidden');
@@ -1604,7 +1604,7 @@
           appendInterviewBubble('assistant', data.message);
           window.onboardInterviewMessages.push({ role: 'assistant', content: data.message });
           window.onboardQuestionCount = 1;
-          if (progressEl) progressEl.textContent = 'Question 1 of 5';
+          if (progressEl) progressEl.textContent = 'Question 1 • Deepening Knowledge';
         }
       } catch (err) {
         if (typingBox) typingBox.classList.add('hidden');
@@ -1612,7 +1612,7 @@
         appendInterviewBubble('assistant', fallbackMsg);
         window.onboardInterviewMessages.push({ role: 'assistant', content: fallbackMsg });
         window.onboardQuestionCount = 1;
-        if (progressEl) progressEl.textContent = 'Question 1 of 5';
+        if (progressEl) progressEl.textContent = 'Question 1 • Deepening Knowledge';
       }
     };
 
@@ -1680,7 +1680,13 @@
 
       const answeredCount = window.onboardInterviewMessages.filter(m => m.role === 'user').length;
       const progressEl = document.getElementById('obInterviewProgressText');
-      if (progressEl) progressEl.textContent = `${Math.min(answeredCount, 5)} / 5 Answered`;
+      if (progressEl) {
+        if (answeredCount < 3) {
+          progressEl.textContent = `Personalizing (${answeredCount}/3 core answered)`;
+        } else {
+          progressEl.textContent = `🎉 Core Ready (${answeredCount} answered)`;
+        }
+      }
 
       // Milestone Unlock check: at least 3 user answers provided!
       if (answeredCount >= 3) {
@@ -1717,7 +1723,13 @@
         if (data.message) {
           appendInterviewBubble('assistant', data.message);
           window.onboardInterviewMessages.push({ role: 'assistant', content: data.message });
-          if (progressEl) progressEl.textContent = `Question ${Math.min(data.questionCount || (answeredCount + 1), 5)} of 5`;
+          if (progressEl) {
+            if (answeredCount < 3) {
+              progressEl.textContent = `Question ${data.questionCount || (answeredCount + 1)} • Personalizing`;
+            } else {
+              progressEl.textContent = `🎉 Core Ready (${answeredCount} answered)`;
+            }
+          }
         }
 
         if (data.readyToProceed || answeredCount >= 3) {

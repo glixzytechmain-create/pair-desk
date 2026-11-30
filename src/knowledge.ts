@@ -83,11 +83,18 @@ class KnowledgeManager {
       }
     } catch (e) {}
 
+    if (!loaded.geminiApiKey && process.env.GEMINI_API_KEY) {
+      loaded.geminiApiKey = process.env.GEMINI_API_KEY;
+    }
+
     this.profiles.set(cleanId, loaded);
 
     // Sync from Firestore in background
     loadProfileFromFirestore(cleanId).then(remote => {
       if (remote) {
+        if (!remote.geminiApiKey && process.env.GEMINI_API_KEY) {
+          remote.geminiApiKey = process.env.GEMINI_API_KEY;
+        }
         this.profiles.set(cleanId, { ...loaded, ...remote });
       }
     }).catch(() => {});
