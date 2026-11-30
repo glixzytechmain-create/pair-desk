@@ -623,6 +623,8 @@
             <i class="fa-solid fa-sparkles"></i> Save Knowledge & Proceed to Connect (Step 5) ➔
           </button>
         </div>
+      </div>
+
       <!-- Live Behind-The-Scenes AI Thinking Box -->
       <div id="obInterviewThinkingBox" class="p-3 rounded-xl bg-[#111c22] border border-emerald-500/30 flex items-start space-x-3 transition-all duration-300 shadow-md">
         <div class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 text-xs mt-0.5 animate-pulse border border-emerald-500/30">
@@ -1414,22 +1416,53 @@
 
     // Navigation state machine
     window.navigateTo = function(view) {
-      if (window.sfx) sfx.playSwitch();
-      document.getElementById('viewLanding').classList.add('hidden');
-      document.getElementById('viewOnboarding').classList.add('hidden');
-      document.getElementById('viewDashboard').classList.add('hidden');
+      try {
+        if (window.sfx && typeof sfx.playSwitch === 'function') sfx.playSwitch();
+      } catch (e) {}
 
-      if (view === 'landing') {
-        document.getElementById('viewLanding').classList.remove('hidden');
-        document.getElementById('publicNav').classList.remove('hidden');
-      } else if (view === 'onboarding') {
-        document.getElementById('viewOnboarding').classList.remove('hidden');
-        document.getElementById('publicNav').classList.add('hidden');
-      } else if (view === 'dashboard') {
-        document.getElementById('viewDashboard').classList.remove('hidden');
-        document.getElementById('publicNav').classList.add('hidden');
-        loadDashboardData();
+      const vLanding = document.getElementById('viewLanding');
+      const vOnboard = document.getElementById('viewOnboarding');
+      const vDash = document.getElementById('viewDashboard');
+      const pNav = document.getElementById('publicNav');
+
+      if (vLanding) {
+        if (view === 'landing') {
+          vLanding.classList.remove('hidden');
+          vLanding.style.display = 'block';
+        } else {
+          vLanding.classList.add('hidden');
+          vLanding.style.display = 'none';
+        }
       }
+
+      if (vOnboard) {
+        if (view === 'onboarding') {
+          vOnboard.classList.remove('hidden');
+          vOnboard.style.display = 'block';
+        } else {
+          vOnboard.classList.add('hidden');
+          vOnboard.style.display = 'none';
+        }
+      }
+
+      if (vDash) {
+        if (view === 'dashboard') {
+          vDash.classList.remove('hidden');
+          vDash.style.display = 'grid';
+          loadDashboardData();
+        } else {
+          vDash.classList.add('hidden');
+          vDash.style.display = 'none';
+        }
+      }
+
+      if (pNav) {
+        pNav.style.display = (view === 'landing') ? '' : 'none';
+      }
+
+      try {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (e) {}
     };
 
     // Auth state observer
@@ -2251,27 +2284,33 @@
     };
 
     async function loadDashboardData() {
-      const defaultOwner = currentUser?.displayName || (currentUser?.email ? currentUser.email.split('@')[0] : 'Owner');
-      const ownerName = currentAgentConfig.ownerName || defaultOwner;
-      const agentName = currentAgentConfig.agentName || 'Alex';
-      const title = currentAgentConfig.title || 'Personal Executive Gatekeeper';
+      try {
+        const defaultOwner = currentUser?.displayName || (currentUser?.email ? currentUser.email.split('@')[0] : 'Owner');
+        const ownerName = currentAgentConfig.ownerName || defaultOwner;
+        const agentName = currentAgentConfig.agentName || 'Alex';
+        const title = currentAgentConfig.title || 'Personal Executive Gatekeeper';
+        const displayTitle = (title || 'Personal Executive Gatekeeper').split('\n')[0].trim();
 
-      // Update UI cards and inputs
-      document.getElementById('dashAgentName').textContent = agentName;
-      document.getElementById('dashAgentPersonaTag').textContent = title;
-      if (document.getElementById('dkAgentName')) document.getElementById('dkAgentName').value = agentName;
-      if (document.getElementById('dkOwnerName')) document.getElementById('dkOwnerName').value = ownerName;
-      if (document.getElementById('dkTitle')) document.getElementById('dkTitle').value = title;
-      if (document.getElementById('dkWork')) document.getElementById('dkWork').value = currentAgentConfig.workDetails || '';
-      if (document.getElementById('dkPassNote')) document.getElementById('dkPassNote').value = currentAgentConfig.passMessageNote || '';
-      if (document.getElementById('dkDelay')) document.getElementById('dkDelay').value = currentAgentConfig.replyDelaySeconds || 10;
+        // Update UI cards and inputs safely
+        const dAgentName = document.getElementById('dashAgentName');
+        if (dAgentName) dAgentName.textContent = agentName;
 
-      const kbElem = document.getElementById('dkKnowledgeBaseText');
-      if (kbElem) {
-        if (currentAgentConfig.knowledgeBaseText) {
-          kbElem.value = currentAgentConfig.knowledgeBaseText;
-        } else {
-          kbElem.value = `# 👤 Identity & Persona
+        const dPersonaTag = document.getElementById('dashAgentPersonaTag');
+        if (dPersonaTag) dPersonaTag.textContent = displayTitle;
+
+        if (document.getElementById('dkAgentName')) document.getElementById('dkAgentName').value = agentName;
+        if (document.getElementById('dkOwnerName')) document.getElementById('dkOwnerName').value = ownerName;
+        if (document.getElementById('dkTitle')) document.getElementById('dkTitle').value = title;
+        if (document.getElementById('dkWork')) document.getElementById('dkWork').value = currentAgentConfig.workDetails || '';
+        if (document.getElementById('dkPassNote')) document.getElementById('dkPassNote').value = currentAgentConfig.passMessageNote || '';
+        if (document.getElementById('dkDelay')) document.getElementById('dkDelay').value = currentAgentConfig.replyDelaySeconds || 10;
+
+        const kbElem = document.getElementById('dkKnowledgeBaseText');
+        if (kbElem) {
+          if (currentAgentConfig.knowledgeBaseText) {
+            kbElem.value = currentAgentConfig.knowledgeBaseText;
+          } else {
+            kbElem.value = `# 👤 Identity & Persona
 - Name / Brand: ${ownerName}
 - AI Gatekeeper: ${agentName} (Autonomous WhatsApp Executive Assistant)
 - Role: ${title}
@@ -2300,112 +2339,125 @@ ${currentAgentConfig.workDetails || '- Professional services, project consulting
 
 # ⛔ Out-of-Scope / Boundaries
 - Direct unscheduled calls during focused client work sessions`;
+          }
+          if (typeof updateKnowledgeCharCount === 'function') updateKnowledgeCharCount();
         }
-        updateKnowledgeCharCount();
-      }
 
-      // Plan Mode sync (Pro vs Free)
-      const isPro = currentAgentConfig.plan === 'pro';
-      const proToggle = document.getElementById('dashProToggle');
-      const planBadge = document.getElementById('dashPlanBadge');
-      const planDesc = document.getElementById('dashPlanDescription');
+        // Plan Mode sync (Pro vs Free)
+        const isPro = currentAgentConfig.plan === 'pro';
+        const proToggle = document.getElementById('dashProToggle');
+        const planBadge = document.getElementById('dashPlanBadge');
+        const planDesc = document.getElementById('dashPlanDescription');
 
-      if (proToggle) proToggle.checked = isPro;
-      if (planBadge) {
-        if (isPro) {
-          planBadge.textContent = 'Pro Mode (Gemini Powered)';
-          planBadge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/40 shadow-sm';
+        if (proToggle) proToggle.checked = isPro;
+        if (planBadge) {
+          if (isPro) {
+            planBadge.textContent = 'Pro Mode (Gemini Powered)';
+            planBadge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/40 shadow-sm';
+          } else {
+            planBadge.textContent = 'Free Tier (Zero-Cost Neural)';
+            planBadge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30';
+          }
+        }
+        if (planDesc) {
+          if (isPro) {
+            planDesc.innerHTML = 'Active: <strong class="text-amber-400">Google Gemini Pro Engine</strong> for this user. Advanced generative responses with dynamic multi-turn comprehension.';
+          } else {
+            planDesc.innerHTML = 'Active: <strong class="text-emerald-400">Zero-Cost Intelligent Neural Brain</strong>. High-speed local semantic reasoning without external API consumption.';
+          }
+        }
+
+        const simHead = document.getElementById('dashSimHeaderTitle');
+        if (simHead) simHead.textContent = `${agentName} (PairDesk Agent)`;
+        const simBubble = document.getElementById('dashSimAgentBubbleTitle');
+        if (simBubble) simBubble.textContent = `${agentName} • PairDesk`;
+
+        const pill = document.getElementById('dashWaPill');
+        const phoneDisp = document.getElementById('dashPhoneDisplay');
+        const connBtn = document.getElementById('dashConnectBtn');
+
+        // Check current connection state
+        if (currentAgentConfig.whatsappConnected && currentAgentConfig.userPhone) {
+          if (pill) {
+            pill.textContent = 'Connected';
+            pill.className = 'text-[10px] px-2 py-0.5 rounded font-bold bg-emerald-500/20 text-emerald-400';
+          }
+          if (phoneDisp) phoneDisp.textContent = '+' + currentAgentConfig.userPhone;
+          if (connBtn) {
+            connBtn.textContent = 'Disconnect';
+            connBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition';
+            connBtn.onclick = window.disconnectDevice;
+          }
         } else {
-          planBadge.textContent = 'Free Tier (Zero-Cost Neural)';
-          planBadge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30';
+          if (pill) {
+            pill.textContent = 'Not Linked';
+            pill.className = 'text-[10px] px-2 py-0.5 rounded font-bold bg-gray-700 text-gray-300';
+          }
+          if (phoneDisp) phoneDisp.textContent = 'No Device Linked Yet';
+          if (connBtn) {
+            connBtn.innerHTML = '<i class="fa-solid fa-qrcode mr-1"></i> Connect Device';
+            connBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition';
+            connBtn.onclick = window.toggleDashQr;
+          }
         }
-      }
-      if (planDesc) {
-        if (isPro) {
-          planDesc.innerHTML = 'Active: <strong class="text-amber-400">Google Gemini Pro Engine</strong> for this user. Advanced generative responses with dynamic multi-turn comprehension.';
-        } else {
-          planDesc.innerHTML = 'Active: <strong class="text-emerald-400">Zero-Cost Intelligent Neural Brain</strong>. High-speed local semantic reasoning without external API consumption.';
-        }
-      }
 
-      document.getElementById('dashSimHeaderTitle').textContent = `${agentName} (PairDesk Agent)`;
-      document.getElementById('dashSimAgentBubbleTitle').textContent = `${agentName} • PairDesk`;
-
-      const pill = document.getElementById('dashWaPill');
-      const phoneDisp = document.getElementById('dashPhoneDisplay');
-      const connBtn = document.getElementById('dashConnectBtn');
-
-      // Check current connection state
-      if (currentAgentConfig.whatsappConnected && currentAgentConfig.userPhone) {
-        pill.textContent = 'Connected';
-        pill.className = 'text-[10px] px-2 py-0.5 rounded font-bold bg-emerald-500/20 text-emerald-400';
-        phoneDisp.textContent = '+' + currentAgentConfig.userPhone;
-        if (connBtn) {
-          connBtn.textContent = 'Disconnect';
-          connBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition';
-          connBtn.onclick = window.disconnectDevice;
-        }
-      } else {
-        pill.textContent = 'Not Linked';
-        pill.className = 'text-[10px] px-2 py-0.5 rounded font-bold bg-gray-700 text-gray-300';
-        phoneDisp.textContent = 'No Device Linked Yet';
-        if (connBtn) {
-          connBtn.innerHTML = '<i class="fa-solid fa-qrcode mr-1"></i> Connect Device';
-          connBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition';
-          connBtn.onclick = window.toggleDashQr;
-        }
-      }
-
-      // Check live backend status if available
-      try {
-        const endpoints = getApiEndpoints('/api/status');
-        for (const ep of endpoints) {
-          try {
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 3000);
-            const res = await fetch(ep, {
-              signal: controller.signal,
-              headers: {
-                'Bypass-Tunnel-Reminder': 'true',
-                'x-user-id': currentUser?.uid || ''
-              }
-            });
-            clearTimeout(timeoutId);
-
-            const contentType = res.headers.get('content-type') || '';
-            if (contentType.includes('application/json')) {
-              const data = await res.json();
-              if (data && data.userId && currentUser && data.userId !== currentUser.uid) {
-                continue;
-              }
-              if (data && data.whatsapp && data.whatsapp.status === 'connected' && data.whatsapp.userPhone) {
-                pill.textContent = 'Connected';
-                pill.className = 'text-[10px] px-2 py-0.5 rounded font-bold bg-emerald-500/20 text-emerald-400';
-                phoneDisp.textContent = '+' + data.whatsapp.userPhone;
-                currentAgentConfig.whatsappConnected = true;
-                currentAgentConfig.userPhone = data.whatsapp.userPhone;
-                if (connBtn) {
-                  connBtn.textContent = 'Disconnect';
-                  connBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition';
-                  connBtn.onclick = window.disconnectDevice;
+        // Check live backend status if available
+        try {
+          const endpoints = getApiEndpoints('/api/status');
+          for (const ep of endpoints) {
+            try {
+              const controller = new AbortController();
+              const timeoutId = setTimeout(() => controller.abort(), 3000);
+              const res = await fetch(ep, {
+                signal: controller.signal,
+                headers: {
+                  'Bypass-Tunnel-Reminder': 'true',
+                  'x-user-id': currentUser?.uid || ''
                 }
-                break;
-              } else {
-                pill.textContent = 'Not Linked';
-                pill.className = 'text-[10px] px-2 py-0.5 rounded font-bold bg-gray-700 text-gray-300';
-                phoneDisp.textContent = 'No Device Linked Yet';
-                currentAgentConfig.whatsappConnected = false;
-                currentAgentConfig.userPhone = null;
-                if (connBtn) {
-                  connBtn.innerHTML = '<i class="fa-solid fa-qrcode mr-1"></i> Connect Device';
-                  connBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition';
-                  connBtn.onclick = window.toggleDashQr;
+              });
+              clearTimeout(timeoutId);
+
+              const contentType = res.headers.get('content-type') || '';
+              if (contentType.includes('application/json')) {
+                const data = await res.json();
+                if (data && data.userId && currentUser && data.userId !== currentUser.uid) {
+                  continue;
+                }
+                if (data && data.whatsapp && data.whatsapp.status === 'connected' && data.whatsapp.userPhone) {
+                  if (pill) {
+                    pill.textContent = 'Connected';
+                    pill.className = 'text-[10px] px-2 py-0.5 rounded font-bold bg-emerald-500/20 text-emerald-400';
+                  }
+                  if (phoneDisp) phoneDisp.textContent = '+' + data.whatsapp.userPhone;
+                  currentAgentConfig.whatsappConnected = true;
+                  currentAgentConfig.userPhone = data.whatsapp.userPhone;
+                  if (connBtn) {
+                    connBtn.textContent = 'Disconnect';
+                    connBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition';
+                    connBtn.onclick = window.disconnectDevice;
+                  }
+                  break;
+                } else {
+                  if (pill) {
+                    pill.textContent = 'Not Linked';
+                    pill.className = 'text-[10px] px-2 py-0.5 rounded font-bold bg-gray-700 text-gray-300';
+                  }
+                  if (phoneDisp) phoneDisp.textContent = 'No Device Linked Yet';
+                  currentAgentConfig.whatsappConnected = false;
+                  currentAgentConfig.userPhone = null;
+                  if (connBtn) {
+                    connBtn.innerHTML = '<i class="fa-solid fa-qrcode mr-1"></i> Connect Device';
+                    connBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition';
+                    connBtn.onclick = window.toggleDashQr;
+                  }
                 }
               }
-            }
-          } catch(e) {}
-        }
-      } catch (e) {}
+            } catch(e) {}
+          }
+        } catch (e) {}
+      } catch (err) {
+        console.error('loadDashboardData error:', err);
+      }
     }
 
     window.toggleProPlan = async function(isPro) {
