@@ -16,7 +16,8 @@ export interface UserProfile {
   passMessageNote: string;
   faqs: FAQItem[];
   geminiApiKey: string;
-  plan?: 'free' | 'pro';
+  plan?: 'free' | 'basic' | 'pro';
+  knowledgeBaseText?: string;
   autoReplyEnabled: boolean;
   notifyOnRelay: boolean;
 }

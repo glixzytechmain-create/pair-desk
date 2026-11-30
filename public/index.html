@@ -958,66 +958,134 @@
 
       <!-- Tab Content: Knowledge Base & Rules -->
       <div id="dashTabKnowledge" class="hidden glass-card rounded-2xl p-6 space-y-5 border border-gray-800 overflow-y-auto">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 class="font-bold text-white text-lg">Agent Persona & Knowledge Studio</h3>
-            <p class="text-xs text-gray-400">Changes sync instantly to your cloud Firestore database</p>
+            <div class="flex items-center gap-2">
+              <h3 class="font-bold text-white text-lg">Unified Dynamic Knowledge Base Studio</h3>
+              <span class="text-[10px] text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/30 font-bold">5,000 Chars Context</span>
+            </div>
+            <p class="text-xs text-gray-400">Both Free & Pro AI engines use this structured Markdown brain to answer your WhatsApp contacts.</p>
           </div>
-          <span class="text-xs text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
-            <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Cloud Synced
-          </span>
+          <div class="flex items-center gap-2">
+            <span id="dkCharCounter" class="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/30">
+              0 / 5,000 characters
+            </span>
+            <span class="text-xs text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+              <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Cloud Synced
+            </span>
+          </div>
         </div>
 
         <!-- ✨ AI Knowledge Auto-Curation Card -->
         <div class="p-4 rounded-xl bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-blue-500/15 border border-emerald-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl shrink-0">
-              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <i class="fa-solid fa-brain"></i>
             </div>
             <div>
-              <h4 class="font-bold text-white text-sm">Personalize Your AI in 30 Seconds</h4>
-              <p class="text-xs text-gray-300">Answer 4 quick spot questions and our AI will automatically curate your persona, services & customized FAQs!</p>
+              <h4 class="font-bold text-white text-sm">Deep AI Knowledge Synthesis</h4>
+              <p class="text-xs text-gray-300">Curate via Gemini brain-dump or retake the Step 4 interactive interview to deeply personalize your agent.</p>
             </div>
           </div>
           <div class="flex items-center gap-2 w-full sm:w-auto shrink-0 flex-wrap">
             <button type="button" onclick="launchOnboardingWizard(4)" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 font-bold text-xs shadow-md transition flex items-center justify-center gap-2">
-              <i class="fa-solid fa-comments text-emerald-400"></i> Retake AI Training Chat
+              <i class="fa-solid fa-comments text-emerald-400"></i> Retake Step 4 Interview
             </button>
             <button type="button" onclick="openAiCurateModal()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl wa-green wa-green-hover text-black font-extrabold text-xs shadow-md transition flex items-center justify-center gap-2">
-              <i class="fa-solid fa-sparkles"></i> Auto-Curate with AI
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Auto-Curate with Gemini
             </button>
           </div>
         </div>
 
         <form onsubmit="saveDashKnowledge(event)" class="space-y-4">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Top Row: Agent Name, Owner Name, Delay -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-gray-300 mb-1">Agent Name</label>
-              <input type="text" id="dkAgentName" class="w-full text-sm input-dark px-3 py-2 rounded-lg">
+              <label class="block text-xs font-semibold text-gray-300 mb-1">
+                <i class="fa-solid fa-robot text-emerald-400 mr-1"></i> Agent Name
+              </label>
+              <input type="text" id="dkAgentName" class="w-full text-sm input-dark px-3 py-2 rounded-lg" placeholder="Alex">
             </div>
             <div>
-              <label class="block text-xs font-semibold text-gray-300 mb-1">Owner / Brand Name</label>
-              <input type="text" id="dkOwnerName" class="w-full text-sm input-dark px-3 py-2 rounded-lg">
+              <label class="block text-xs font-semibold text-gray-300 mb-1">
+                <i class="fa-solid fa-user-tie text-emerald-400 mr-1"></i> Owner / Brand Name
+              </label>
+              <input type="text" id="dkOwnerName" class="w-full text-sm input-dark px-3 py-2 rounded-lg" placeholder="Rahul Sharma">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1">
+                <i class="fa-solid fa-clock text-emerald-400 mr-1"></i> Response Delay
+              </label>
+              <select id="dkDelay" class="w-full text-sm input-dark px-3 py-2 rounded-lg">
+                <option value="5">5 Seconds (Instant)</option>
+                <option value="10" selected>10 Seconds (Natural)</option>
+                <option value="20">20 Seconds (Deliberate)</option>
+                <option value="30">30 Seconds (Human-like)</option>
+              </select>
             </div>
           </div>
 
-          <div>
-            <label class="block text-xs font-semibold text-gray-300 mb-1">Persona Headline / Role</label>
-            <input type="text" id="dkTitle" class="w-full text-sm input-dark px-3 py-2 rounded-lg">
+          <!-- Section Jump Pills Bar -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs text-gray-400">
+              <span class="font-semibold text-gray-300"><i class="fa-solid fa-layer-group text-emerald-400 mr-1"></i> Knowledge Base Sections:</span>
+              <span class="text-[11px] text-gray-500">Click to jump or edit section</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 pt-1">
+              <button type="button" onclick="jumpToKnowledgeSection('# 👤 Identity & Persona')" class="px-2.5 py-1 rounded-lg bg-[#142028] hover:bg-emerald-500/20 text-gray-300 hover:text-emerald-300 border border-gray-700 hover:border-emerald-500/40 text-xs font-semibold transition">
+                👤 Persona
+              </button>
+              <button type="button" onclick="jumpToKnowledgeSection('# 💼 Core Services & Deliverables')" class="px-2.5 py-1 rounded-lg bg-[#142028] hover:bg-emerald-500/20 text-gray-300 hover:text-emerald-300 border border-gray-700 hover:border-emerald-500/40 text-xs font-semibold transition">
+                💼 Services
+              </button>
+              <button type="button" onclick="jumpToKnowledgeSection('# 💰 Pricing & Quotation Policy')" class="px-2.5 py-1 rounded-lg bg-[#142028] hover:bg-emerald-500/20 text-gray-300 hover:text-emerald-300 border border-gray-700 hover:border-emerald-500/40 text-xs font-semibold transition">
+                💰 Pricing
+              </button>
+              <button type="button" onclick="jumpToKnowledgeSection('# ⏱️ Turnaround Times & Availability')" class="px-2.5 py-1 rounded-lg bg-[#142028] hover:bg-emerald-500/20 text-gray-300 hover:text-emerald-300 border border-gray-700 hover:border-emerald-500/40 text-xs font-semibold transition">
+                ⏱️ Turnaround
+              </button>
+              <button type="button" onclick="jumpToKnowledgeSection('# 📅 Consultation & Booking Workflow')" class="px-2.5 py-1 rounded-lg bg-[#142028] hover:bg-emerald-500/20 text-gray-300 hover:text-emerald-300 border border-gray-700 hover:border-emerald-500/40 text-xs font-semibold transition">
+                📅 Booking
+              </button>
+              <button type="button" onclick="jumpToKnowledgeSection('# 🚨 Urgent Inquiries & Escalation')" class="px-2.5 py-1 rounded-lg bg-[#142028] hover:bg-emerald-500/20 text-gray-300 hover:text-emerald-300 border border-gray-700 hover:border-emerald-500/40 text-xs font-semibold transition">
+                🚨 Escalation
+              </button>
+              <button type="button" onclick="jumpToKnowledgeSection('# ❓ Frequently Asked Questions')" class="px-2.5 py-1 rounded-lg bg-[#142028] hover:bg-emerald-500/20 text-gray-300 hover:text-emerald-300 border border-gray-700 hover:border-emerald-500/40 text-xs font-semibold transition">
+                ❓ FAQs
+              </button>
+              <button type="button" onclick="jumpToKnowledgeSection('# ⛔ Out-of-Scope / Boundaries')" class="px-2.5 py-1 rounded-lg bg-[#142028] hover:bg-emerald-500/20 text-gray-300 hover:text-emerald-300 border border-gray-700 hover:border-emerald-500/40 text-xs font-semibold transition">
+                ⛔ Boundaries
+              </button>
+              <button type="button" onclick="insertKnowledgeTemplate()" class="ml-auto px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-semibold border border-gray-700 transition">
+                <i class="fa-solid fa-file-circle-plus text-emerald-400 mr-1"></i> Master Template
+              </button>
+            </div>
           </div>
 
+          <!-- Main Unified Markdown Editor -->
           <div>
-            <label class="block text-xs font-semibold text-gray-300 mb-1">Services, Products & Operating Hours</label>
-            <textarea id="dkWork" rows="3" class="w-full text-sm input-dark px-3 py-2 rounded-lg"></textarea>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-xs font-semibold text-gray-300">
+                <i class="fa-brands fa-markdown text-blue-400 mr-1"></i> Full Markdown Knowledge Base (Up to 5,000 characters)
+              </label>
+              <span class="text-[11px] text-gray-500">Supports Markdown headings, bullet points & FAQs</span>
+            </div>
+            <textarea id="dkKnowledgeBaseText" rows="18" class="w-full text-xs sm:text-sm font-mono input-dark p-4 rounded-xl leading-relaxed resize-y border border-gray-700 focus:border-emerald-500 shadow-inner" placeholder="# 👤 Identity & Persona..." oninput="updateKnowledgeCharCount()"></textarea>
+            <p class="text-[11px] text-gray-500 mt-1">
+              💡 Tip: Both Free (Zero-Cost Llama 8B) and Pro (Gemini) consume this exact Markdown knowledge base to answer client inquiries, pricing questions, turnaround times, and booking requests.
+            </p>
           </div>
 
-          <div>
-            <label class="block text-xs font-semibold text-gray-300 mb-1">Message Relay Note to Callers</label>
-            <input type="text" id="dkPassNote" class="w-full text-sm input-dark px-3 py-2 rounded-lg">
-          </div>
+          <!-- Hidden legacy inputs to prevent any breakage if referenced -->
+          <input type="hidden" id="dkTitle">
+          <input type="hidden" id="dkWork">
+          <input type="hidden" id="dkPassNote">
 
-          <div class="pt-2 flex justify-end">
-            <button type="submit" class="wa-green wa-green-hover text-black font-extrabold text-xs px-6 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5">
+          <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <span class="text-xs text-gray-400">
+              <i class="fa-solid fa-shield-check text-emerald-400 mr-1"></i> Automatically saved & synced with your autonomous agent
+            </span>
+            <button type="submit" class="w-full sm:w-auto wa-green wa-green-hover text-black font-extrabold text-xs px-6 py-2.5 rounded-xl shadow-md transition flex items-center justify-center gap-1.5">
               <i class="fa-solid fa-floppy-disk"></i> Save to Cloud Firestore
             </button>
           </div>
@@ -1099,7 +1167,7 @@
   </div>
 
   <!-- ============================================================== -->
-  <!-- AI KNOWLEDGE BASE CURATION MODAL (SPOT Q&A INTERVIEW) -->
+  <!-- AI KNOWLEDGE BASE CURATION MODAL (FLEXIBLE ARCHITECT) -->
   <!-- ============================================================== -->
   <div id="aiCurateModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
     <div class="glass-card rounded-2xl p-6 md:p-8 max-w-lg w-full neon-border space-y-5 relative shadow-2xl overflow-y-auto max-h-[90vh]">
@@ -1112,39 +1180,51 @@
           <i class="fa-solid fa-brain"></i>
         </div>
         <div>
-          <h3 class="text-lg font-bold text-white">✨ AI Knowledge Base Architect</h3>
-          <p class="text-xs text-gray-400">Answer 4 quick spot questions to personalize your assistant</p>
+          <h3 class="text-lg font-bold text-white">✨ Gemini Knowledge Base Architect</h3>
+          <p class="text-xs text-gray-400">Paste your info, website bio, or notes & Gemini structures the entire brain</p>
         </div>
       </div>
 
       <form id="aiCurateForm" onsubmit="handleAiCurateSubmit(event)" class="space-y-4">
-        <div>
-          <label class="block text-xs font-semibold text-gray-200 mb-1">1. Your Name or Business Name</label>
-          <input type="text" id="curateOwnerName" placeholder="e.g. Dr. Sarah Patel, Apex Car Care, Rahul Sharma" class="w-full text-xs input-dark px-3 py-2.5 rounded-lg" required>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-200 mb-1">Your Name or Business Name</label>
+            <input type="text" id="curateOwnerName" placeholder="e.g. Rahul Sharma, Apex Agency" class="w-full text-xs input-dark px-3 py-2.5 rounded-lg" required>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-200 mb-1">Your Profession or Trade</label>
+            <input type="text" id="curateProfession" placeholder="e.g. Graphic Designer, Clinic Doctor" class="w-full text-xs input-dark px-3 py-2.5 rounded-lg" required>
+          </div>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-gray-200 mb-1">2. Your Profession, Specialty, or Trade</label>
-          <input type="text" id="curateProfession" placeholder="e.g. Cosmetic Dentist, Mobile App Developer, Auto Mechanic, Real Estate Agent" class="w-full text-xs input-dark px-3 py-2.5 rounded-lg" required>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-semibold text-gray-200">
+              Paste Bio, Services, Pricing, Turnaround & Rules
+            </label>
+            <span class="text-[10px] text-emerald-400">Freeform or Bullet points</span>
+          </div>
+          <textarea id="curateServices" rows="5" placeholder="e.g. 
+- 3+ years experience designing brand identities and UI/UX
+- Logo design: ₹3,000 (2 days turnaround)
+- Full brand pack: ₹10,000 (5 days turnaround)
+- Hours: Mon-Sat 10am to 7pm IST
+- For urgent edits, WhatsApp with 'URGENT' in message" class="w-full text-xs font-mono input-dark px-3 py-2.5 rounded-lg leading-relaxed" required></textarea>
+          <p class="text-[10px] text-gray-400 mt-1">
+            Gemini synthesizes this into all 8 deep sections (Persona, Services, Pricing, Turnaround, Booking, Escalation, FAQs, Boundaries).
+          </p>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-gray-200 mb-1">3. What do people usually text you for on WhatsApp?</label>
-          <textarea id="curateServices" rows="2" placeholder="e.g. Inquiring about dental implants, booking whitening sessions, price quotes for brake repair, UI/UX project estimates..." class="w-full text-xs input-dark px-3 py-2.5 rounded-lg" required></textarea>
+          <label class="block text-xs font-semibold text-gray-200 mb-1">Away Message & Escalation Note (Optional)</label>
+          <input type="text" id="curateNotes" placeholder="e.g. Currently in deep work sessions. Leave your project details and I'll review within 3 hours." class="w-full text-xs input-dark px-3 py-2.5 rounded-lg">
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-gray-200 mb-1">4. Rates, Booking Policies, or Hours</label>
-          <input type="text" id="curatePricing" placeholder="e.g. Consultation ₹500, Mon-Sat 10am-7pm, appointments confirmed via text" class="w-full text-xs input-dark px-3 py-2.5 rounded-lg">
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-gray-200 mb-1">5. When you are busy, what should your AI tell them?</label>
-          <input type="text" id="curateNotes" placeholder="e.g. Currently with patients or coding. Leave a note and I will get back before 7 PM." class="w-full text-xs input-dark px-3 py-2.5 rounded-lg">
-        </div>
+        <!-- Hidden pricing field for API compatibility -->
+        <input type="hidden" id="curatePricing">
 
         <div id="curateStatusMessage" class="hidden text-xs text-center py-2 text-emerald-400 font-semibold flex items-center justify-center gap-2">
-          <i class="fa-solid fa-circle-notch fa-spin"></i> Analyzing answers & curating your personalized AI brain...
+          <i class="fa-solid fa-circle-notch fa-spin"></i> Analyzing with Gemini & synthesizing 8-section Knowledge Base...
         </div>
 
         <div class="pt-2 flex items-center justify-between gap-3">
@@ -1152,7 +1232,7 @@
             Cancel
           </button>
           <button type="submit" id="curateSubmitBtn" class="flex-1 py-2.5 rounded-xl wa-green wa-green-hover text-black font-extrabold text-xs shadow-md transition flex items-center justify-center gap-2">
-            <i class="fa-solid fa-wand-magic-sparkles"></i> Save & Curate Knowledge Base
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Synthesize Knowledge Base
           </button>
         </div>
       </form>
@@ -2078,6 +2158,98 @@
       if (tab === 'inbox') fetchDashInbox();
     };
 
+    window.updateKnowledgeCharCount = function() {
+      const ta = document.getElementById('dkKnowledgeBaseText');
+      const counter = document.getElementById('dkCharCounter');
+      if (!ta || !counter) return;
+      const len = ta.value.length;
+      const max = 5000;
+      counter.textContent = `${len.toLocaleString()} / ${max.toLocaleString()} characters`;
+      if (len > max) {
+        counter.className = 'text-xs font-mono font-bold text-rose-400 bg-rose-500/10 px-3 py-1 rounded-full border border-rose-500/30';
+      } else if (len > 4000) {
+        counter.className = 'text-xs font-mono font-bold text-amber-400 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/30';
+      } else {
+        counter.className = 'text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/30';
+      }
+    };
+
+    window.jumpToKnowledgeSection = function(headerText) {
+      const ta = document.getElementById('dkKnowledgeBaseText');
+      if (!ta) return;
+      const val = ta.value;
+      let idx = val.indexOf(headerText);
+      if (idx === -1) {
+        const keyword = headerText.replace(/^[#\s\S]*?(Identity|Services|Pricing|Turnaround|Consultation|Booking|Urgent|Frequently|Boundaries)/i, '$1');
+        const regex = new RegExp(`^#+.*${keyword}`, 'im');
+        const match = val.match(regex);
+        if (match && match.index !== undefined) {
+          idx = match.index;
+        } else {
+          ta.value = val + (val.endsWith('\n\n') ? '' : '\n\n') + `${headerText}\n- Details...`;
+          idx = ta.value.indexOf(headerText);
+          updateKnowledgeCharCount();
+        }
+      }
+      ta.focus();
+      ta.setSelectionRange(idx, idx + headerText.length);
+      const linesBefore = val.substring(0, idx).split('\n').length;
+      ta.scrollTop = Math.max(0, (linesBefore - 2) * 22);
+    };
+
+    window.insertKnowledgeTemplate = function() {
+      const ta = document.getElementById('dkKnowledgeBaseText');
+      if (!ta) return;
+      if (ta.value.trim().length > 50 && !confirm('Insert the 8-Section Master Template into the editor? (This will overwrite existing text)')) {
+        return;
+      }
+      const owner = document.getElementById('dkOwnerName')?.value || 'Brand / Professional';
+      const agent = document.getElementById('dkAgentName')?.value || 'Alex';
+      ta.value = `# 👤 Identity & Persona
+- Name / Brand: ${owner}
+- AI Gatekeeper: ${agent} (Autonomous WhatsApp Executive Assistant)
+- Role: Professional Specialist & Consultant
+- Bio: Dedicated to providing exceptional services with high quality and rapid execution.
+
+# 💼 Core Services & Deliverables
+- Service 1: Core specialty consultation & delivery
+- Service 2: Tailored custom execution & project delivery
+- Service 3: Urgent priority review & expedited handling
+
+# 💰 Pricing & Quotation Policy
+- Standard consultation / base package: Starting at ₹999 / $49
+- Comprehensive custom projects: Custom quote based on project scope
+- Payment terms: 50% advance upon booking, balance upon delivery
+
+# ⏱️ Turnaround Times & Availability
+- Standard requests: 24 to 48 hours delivery
+- Rush / Expedited projects: Same-day or within 12 hours (additional rush fee applies)
+- WhatsApp response time: Within 10 seconds via AI Gatekeeper; personal replies within 2-4 hours
+
+# 📅 Consultation & Booking Workflow
+- Message your requirements or desired slot here on WhatsApp
+- The AI will gather your project details and book a spot in ${owner}'s calendar
+- Appointments confirmed directly via WhatsApp confirmation link
+
+# 🚨 Urgent Inquiries & Escalation
+- For urgent matters, type "URGENT" or request immediate callback
+- AI will instantly relay high-priority notifications to ${owner}'s phone
+
+# ❓ Frequently Asked Questions
+- Q: What are your working hours?
+  A: Monday to Saturday, 9:00 AM – 7:00 PM IST. Messages received after hours are held for morning review.
+- Q: How do we get started?
+  A: Share a brief overview of your requirements right here, and we will share an immediate scope estimate.
+- Q: Where are you located?
+  A: We work remotely with clients worldwide, with primary availability in Indian Standard Time (IST).
+
+# ⛔ Out-of-Scope / Boundaries
+- Direct unscheduled voice calls during deep work blocks
+- Unreasonable delivery demands without prior rush agreement`;
+      updateKnowledgeCharCount();
+      if (window.sfx) sfx.playSuccess();
+    };
+
     async function loadDashboardData() {
       const defaultOwner = currentUser?.displayName || (currentUser?.email ? currentUser.email.split('@')[0] : 'Owner');
       const ownerName = currentAgentConfig.ownerName || defaultOwner;
@@ -2087,11 +2259,50 @@
       // Update UI cards and inputs
       document.getElementById('dashAgentName').textContent = agentName;
       document.getElementById('dashAgentPersonaTag').textContent = title;
-      document.getElementById('dkAgentName').value = agentName;
-      document.getElementById('dkOwnerName').value = ownerName;
-      document.getElementById('dkTitle').value = title;
-      document.getElementById('dkWork').value = currentAgentConfig.workDetails || '';
-      document.getElementById('dkPassNote').value = currentAgentConfig.passMessageNote || '';
+      if (document.getElementById('dkAgentName')) document.getElementById('dkAgentName').value = agentName;
+      if (document.getElementById('dkOwnerName')) document.getElementById('dkOwnerName').value = ownerName;
+      if (document.getElementById('dkTitle')) document.getElementById('dkTitle').value = title;
+      if (document.getElementById('dkWork')) document.getElementById('dkWork').value = currentAgentConfig.workDetails || '';
+      if (document.getElementById('dkPassNote')) document.getElementById('dkPassNote').value = currentAgentConfig.passMessageNote || '';
+      if (document.getElementById('dkDelay')) document.getElementById('dkDelay').value = currentAgentConfig.replyDelaySeconds || 10;
+
+      const kbElem = document.getElementById('dkKnowledgeBaseText');
+      if (kbElem) {
+        if (currentAgentConfig.knowledgeBaseText) {
+          kbElem.value = currentAgentConfig.knowledgeBaseText;
+        } else {
+          kbElem.value = `# 👤 Identity & Persona
+- Name / Brand: ${ownerName}
+- AI Gatekeeper: ${agentName} (Autonomous WhatsApp Executive Assistant)
+- Role: ${title}
+
+# 💼 Core Services & Deliverables
+${currentAgentConfig.workDetails || '- Professional services, project consulting & execution'}
+
+# 💰 Pricing & Quotation Policy
+- Standard packages and custom scope quotations provided upon review
+
+# ⏱️ Turnaround Times & Availability
+- Standard turnaround: 24 to 48 hours
+- Responding via autonomous assistant within 10 seconds
+
+# 📅 Consultation & Booking Workflow
+- Message inquiries directly on WhatsApp to confirm booking
+
+# 🚨 Urgent Inquiries & Escalation
+- Flag messages with "URGENT" for immediate callback/review
+
+# ❓ Frequently Asked Questions
+- Q: What are your working hours?
+  A: Monday to Saturday, 9am - 7pm IST.
+- Q: How soon can you start?
+  A: Usually within 24-48 hours once details are finalized.
+
+# ⛔ Out-of-Scope / Boundaries
+- Direct unscheduled calls during focused client work sessions`;
+        }
+        updateKnowledgeCharCount();
+      }
 
       // Plan Mode sync (Pro vs Free)
       const isPro = currentAgentConfig.plan === 'pro';
@@ -2392,13 +2603,16 @@
       statusBox.classList.remove('hidden');
 
       const uid = currentUser ? currentUser.uid : (window.currentUserId || 'default');
+      const rawNotes = document.getElementById('curateServices')?.value.trim() || '';
+      const notesVal = document.getElementById('curateNotes')?.value.trim() || '';
       const answers = {
         userId: uid,
         ownerName: document.getElementById('curateOwnerName').value.trim(),
         profession: document.getElementById('curateProfession').value.trim(),
-        servicesOrInquiries: document.getElementById('curateServices').value.trim(),
-        bookingOrPricing: document.getElementById('curatePricing').value.trim(),
-        availabilityOrEmergency: document.getElementById('curateNotes').value.trim()
+        servicesOrInquiries: rawNotes,
+        bookingOrPricing: '',
+        availabilityOrEmergency: notesVal,
+        customNotes: rawNotes
       };
 
       try {
@@ -2414,6 +2628,9 @@
           currentAgentConfig.ownerName = data.profile.name || answers.ownerName;
           currentAgentConfig.name = data.profile.name || answers.ownerName;
           currentAgentConfig.title = data.profile.title || answers.profession;
+          if (data.profile.knowledgeBaseText) {
+            currentAgentConfig.knowledgeBaseText = data.profile.knowledgeBaseText;
+          }
 
           // Sync to Firestore
           if (currentUser) {
@@ -2433,7 +2650,7 @@
           if (obWork) obWork.value = data.profile.workDetails || '';
 
           closeAiCurateModal();
-          alert('✨ Your AI Knowledge Base and custom FAQs have been curated and saved!');
+          alert('✨ Your unified 8-section AI Knowledge Base has been curated and saved!');
         } else {
           alert('Could not curate knowledge base: ' + (data.error || 'Unknown error'));
         }
@@ -2449,11 +2666,19 @@
       e.preventDefault();
       if (window.sfx) sfx.playSuccess();
 
-      currentAgentConfig.agentName = document.getElementById('dkAgentName').value;
-      currentAgentConfig.ownerName = document.getElementById('dkOwnerName').value;
-      currentAgentConfig.title = document.getElementById('dkTitle').value;
-      currentAgentConfig.workDetails = document.getElementById('dkWork').value;
-      currentAgentConfig.passMessageNote = document.getElementById('dkPassNote').value;
+      const kbText = document.getElementById('dkKnowledgeBaseText')?.value || '';
+      currentAgentConfig.agentName = document.getElementById('dkAgentName')?.value.trim() || 'Alex';
+      currentAgentConfig.ownerName = document.getElementById('dkOwnerName')?.value.trim() || 'Owner';
+      if (document.getElementById('dkDelay')) {
+        currentAgentConfig.replyDelaySeconds = parseInt(document.getElementById('dkDelay').value) || 10;
+      }
+      currentAgentConfig.knowledgeBaseText = kbText;
+
+      // Extract brief title and work details from knowledge base if possible for backward compatibility
+      const personaMatch = kbText.match(/Role:\s*([^\n\r]+)/i);
+      if (personaMatch) currentAgentConfig.title = personaMatch[1].trim();
+      const servicesMatch = kbText.match(/#\s*(?:💼\s*)?Core Services[^\n]*\n([\s\S]*?)(?=#|$)/i);
+      if (servicesMatch) currentAgentConfig.workDetails = servicesMatch[1].trim();
 
       // Sync to Firestore
       if (currentUser) {
@@ -2473,7 +2698,7 @@
         });
       } catch(e) {}
 
-      alert('Knowledge base saved to Cloud Firestore!');
+      alert('✨ Knowledge base saved to Cloud Firestore and synced to your agent!');
       loadDashboardData();
     };
 
@@ -2504,8 +2729,49 @@
       const passNote = config.passMessageNote || `I'll make sure ${owner} sees your message as soon as they check in!`;
       const work = config.workDetails || 'high-impact services and intelligent software';
       const title = config.title || 'Executive Assistant';
+      const kb = config.knowledgeBaseText || '';
 
-      // 1. Persona-specific intent recognition
+      // Helper to dynamically extract sections from the Markdown Knowledge Base
+      function getKbSection(pattern) {
+        if (!kb) return '';
+        const regex = new RegExp(`(?:^|\n)#+\\s*(?:[^\n]*${pattern}[^\n]*)\n([\\s\\S]*?)(?=\n#+|$)`, 'i');
+        const match = kb.match(regex);
+        return match ? match[1].trim() : '';
+      }
+
+      // 1. Dynamic Knowledge Base: Turnaround & SLA inquiries
+      if (text.includes('turnaround') || text.includes('how long') || text.includes('timeline') || text.includes('deadline') || text.includes('when can') || text.includes('delivery time') || text.includes('how fast')) {
+        const turnaroundSec = getKbSection('Turnaround');
+        if (turnaroundSec) {
+          return `Here are ${owner}'s turnaround times and delivery expectations:\n\n${turnaroundSec}\n\nWould you like to book a slot or share your project details?`;
+        }
+      }
+
+      // 2. Dynamic Knowledge Base: Pricing & Rate inquiries
+      if (text.includes('price') || text.includes('pricing') || text.includes('cost') || text.includes('rate') || text.includes('how much') || text.includes('fee') || text.includes('charge') || text.includes('quote')) {
+        const pricingSec = getKbSection('Pricing');
+        if (pricingSec) {
+          return `Here is our pricing and quotation policy:\n\n${pricingSec}\n\nLet me know your requirements and I can prepare a quote!`;
+        }
+      }
+
+      // 3. Dynamic Knowledge Base: Services & Deliverables inquiries
+      if (text.includes('what do') || text.includes('service') || text.includes('offer') || text.includes('help with') || text.includes('work do')) {
+        const servicesSec = getKbSection('Services');
+        if (servicesSec) {
+          return `${owner} specializes in:\n\n${servicesSec}\n\nHow can we help you today?`;
+        }
+      }
+
+      // 4. Dynamic Knowledge Base: Booking & Consultation inquiries
+      if (text.includes('book') || text.includes('slot') || text.includes('appoint') || text.includes('consult') || text.includes('schedule') || text.includes('meeting')) {
+        const bookingSec = getKbSection('Booking') || getKbSection('Consultation');
+        if (bookingSec) {
+          return `Here is how you can book a session with ${owner}:\n\n${bookingSec}\n\nWhat date or time works best for you?`;
+        }
+      }
+
+      // 5. Persona-specific legacy overrides
       if (config.persona === 'mechanic') {
         if (text.includes('check engine') || text.includes('light') || text.includes('flash') || text.includes('warning')) {
           if (text.includes('flash')) {
@@ -2516,23 +2782,13 @@
         if (text.includes('brake') || text.includes('oil') || text.includes('service') || text.includes('repair') || text.includes('price')) {
           return `We provide full diagnostics, brake inspections, and synthetic oil services. Diagnostic scans start at $89. What symptoms are you experiencing?`;
         }
-        if (text.includes('book') || text.includes('slot') || text.includes('appointment') || text.includes('drop off') || text.includes('tomorrow')) {
-          return `Got it! We have drop-off inspection slots available tomorrow at 8:30 AM and 11:00 AM. Which one works best for you?`;
-        }
       } else if (config.persona === 'clinic') {
-        if (text.includes('appoint') || text.includes('slot') || text.includes('consult') || text.includes('doctor') || text.includes('visit')) {
-          return `Hello ${name}! Dr. Maya's consultation hours are 9:00 AM – 6:00 PM. We have appointments available tomorrow at 10:30 AM and 3:00 PM. Which time suits you?`;
-        }
         if (text.includes('pain') || text.includes('fever') || text.includes('emergency') || text.includes('urgent')) {
           return `If you are experiencing severe distress or a life-threatening emergency, please visit the nearest hospital emergency room immediately or dial 911/112. For clinic consultation, I can notify the doctor right now.`;
         }
-      } else if (config.persona === 'realestate') {
-        if (text.includes('buy') || text.includes('rent') || text.includes('sell') || text.includes('price') || text.includes('property')) {
-          return `Hi ${name}! We have several verified residential and commercial properties available. What is your preferred neighborhood and budget range?`;
-        }
       }
 
-      // 2. Relay / Leave a Message Intent
+      // 6. Relay / Leave a Message Intent
       if (
         text.includes('tell him') || text.includes('tell her') || text.includes('tell ') ||
         text.includes('let him know') || text.includes('let them know') || text.includes('message') ||
@@ -2542,27 +2798,27 @@
         return `Got it, ${name}! 👍 I've saved your note in ${owner}'s priority inbox:\n\n"${userMessage}"\n\n${passNote}`;
       }
 
-      // 3. Greetings
+      // 7. Greetings
       if (text.match(/^(hi|hello|hey|hola|namaste|yo|morning|good morning|afternoon|evening)(\s+.*)?$/i)) {
         return `Hey ${name}! 👋\n\n${owner} is currently unavailable. I'm ${agent}, their ${title}.\n\nFeel free to ask questions about our work, or leave a note and I will pass it directly to ${owner}!`;
       }
 
-      // 4. Work / What do you do
+      // 8. Work / What do you do fallback
       if (text.includes('what do') || text.includes('work') || text.includes('service') || text.includes('help') || text.includes('about')) {
         return `${owner} specializes in:\n💼 ${work}\n\nLet me know what you need or leave a proposal, and I'll notify ${owner} right away!`;
       }
 
-      // 5. Availability / Where is owner
+      // 9. Availability / Where is owner
       if (text.includes('where is') || text.includes('available') || text.includes('free') || text.includes('online')) {
         return `${owner} is currently focused on deep work and away from their phone.\n\nI am logging all messages. Would you like me to leave them an urgent note?`;
       }
 
-      // 6. Gratitude
+      // 10. Gratitude
       if (text.includes('thanks') || text.includes('thank you') || text.includes('great') || text.includes('awesome')) {
         return `You're very welcome, ${name}! Have a fantastic day ahead! ✨`;
       }
 
-      // 7. General Fallback
+      // 11. General Fallback
       return `Understood! I've logged this message for ${owner} and will make sure they review it as soon as they check in. Anything else you'd like me to add?`;
     }
 

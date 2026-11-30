@@ -125,21 +125,23 @@ You MUST output ONLY a valid JSON object matching this exact schema (no markdown
       "question": "A realistic question a contact would text this specific person on WhatsApp?",
       "answer": "A clear, professional answer reflecting the user's services, pricing, or booking details"
     }
-  ]
+  ],
+  "knowledgeBaseText": "# 👤 Identity & Persona\\n- Name / Brand: ${name}\\n- Role: ...\\n\\n# 💼 Core Services & Deliverables\\n...\\n\\n# 💰 Pricing & Quotation Policy\\n...\\n\\n# ⏱️ Turnaround Times & Availability\\n...\\n\\n# 📅 Consultation & Booking Workflow\\n...\\n\\n# 🚨 Urgent Inquiries & Escalation\\n...\\n\\n# ❓ Frequently Asked Questions\\n...\\n\\n# ⛔ Out-of-Scope / Boundaries\\n..."
 }
 
 CRITICAL RULES:
 1. Provide between 4 and 6 rich, hyper-relevant FAQs tailored to their exact trade (${profession}).
 2. Include FAQs covering: services offered, pricing/rates, booking an appointment/slot, response time, and how to reach them in urgent situations.
-3. Keep the tone warm, capable, and natural for WhatsApp.
-4. Output strictly valid JSON.`;
+3. The "knowledgeBaseText" field must be a complete 8-section Markdown document consolidating all aspects of their business.
+4. Keep the tone warm, capable, and natural for WhatsApp.
+5. Output strictly valid JSON.`;
 
         const response = await aiClient.models.generateContent({
           model: 'gemini-2.5-flash',
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           config: {
             temperature: 0.4,
-            maxOutputTokens: 1500
+            maxOutputTokens: 2500
           }
         });
 
@@ -147,6 +149,33 @@ CRITICAL RULES:
         text = text.replace(/```json/gi, '').replace(/```/g, '').trim();
         const parsed = JSON.parse(text);
         if (parsed.title && Array.isArray(parsed.faqs)) {
+          const kbDoc = parsed.knowledgeBaseText || `# 👤 Identity & Persona
+- Name / Brand: ${parsed.name || name}
+- Role: ${parsed.title}
+- Bio: ${parsed.bio || ''}
+
+# 💼 Core Services & Deliverables
+${parsed.workDetails || services}
+
+# 💰 Pricing & Quotation Policy
+${pricing}
+
+# ⏱️ Turnaround Times & Availability
+${notes}
+
+# 📅 Consultation & Booking Workflow
+- Message your requirements or questions here on WhatsApp
+- The AI logs requests into ${parsed.name || name}'s priority inbox
+
+# 🚨 Urgent Inquiries & Escalation
+- Urgent inquiries are flagged for immediate personal review
+
+# ❓ Frequently Asked Questions
+${parsed.faqs.map((f: any) => `- Q: ${f.question}\n  A: ${f.answer}`).join('\n')}
+
+# ⛔ Out-of-Scope / Boundaries
+- Direct unscheduled phone calls during focus blocks are redirected to chat notes`;
+
           return {
             name: parsed.name || name,
             title: parsed.title,
@@ -155,6 +184,7 @@ CRITICAL RULES:
             statusMessage: parsed.statusMessage || notes,
             passMessageNote: parsed.passMessageNote || "I'll make sure they see your message as soon as they check in!",
             replyDelaySeconds: 10,
+            knowledgeBaseText: kbDoc,
             faqs: parsed.faqs
           };
         }
@@ -373,41 +403,46 @@ Do not use markdown backticks. Return raw JSON only.`;
     if (aiClient && userAnswers.length > 0) {
       try {
         const transcript = chatHistory.map(m => `${m.role === 'user' ? 'User' : 'AI'}: ${m.content}`).join('\n');
-        const prompt = `You are the Expert Knowledge Base Architect for PairDesk.
-User Intro:
-- Name / Brand: "${ownerName}"
-- Starting Description: "${workDetails}"
+        const prompt = `You are the Expert AI Knowledge Architect for PairDesk.
+PairDesk connects 24/7 autonomous AI assistants directly to user WhatsApp accounts to protect their focus, answer inquiries, triage bookings, and log notes.
 
-Onboarding Interview Transcript:
+User Overview:
+- Name / Brand: "${ownerName}"
+- Initial Field / Trade: "${workDetails}"
+
+Full Multi-Turn Step 4 Onboarding Interview Transcript:
 ${transcript}
 
-Synthesize a complete, highly personalized, professional profile for this user.
-The output MUST be valid JSON with the following schema:
+TASK:
+Go DEEP into all the answers provided during the interview. Extract every specific detail: services, turnaround times, pricing rules, booking flow, focus block away notes, client objections, and boundaries.
+
+Synthesize a complete, highly personalized, professional profile AND a complete, unified Markdown Knowledge Base (up to 5,000 characters).
+Return strictly valid JSON with this schema (no markdown formatting around the JSON, no backticks):
 {
   "name": "${ownerName}",
   "title": "A crisp, authoritative 3-7 word job title or business headline",
   "bio": "A warm, natural 1-2 sentence professional bio describing who they are and what they excel at",
   "workDetails": "A concise, well-structured 2-4 bullet summary of their services, products, or core offerings",
   "statusMessage": "A natural explanation of why they cannot reply instantly based on their interview answers",
-  "passMessageNote": "A comforting, professional reassurance for contacts who leave a note or inquiry",
+  "passMessageNote": "A comforting, professional reassurance for contacts who leave a note",
   "replyDelaySeconds": ${delay},
   "faqs": [
     {
       "question": "A realistic question a contact would text this specific person on WhatsApp?",
       "answer": "A clear, professional answer reflecting the user's services, pricing, or booking details from the interview"
     }
-  ]
+  ],
+  "knowledgeBaseText": "# 👤 Identity & Persona\\n- Name / Brand: ...\\n\\n# 💼 Core Services & Deliverables\\n...\\n\\n# 💰 Pricing & Quotation Policy\\n...\\n\\n# ⏱️ Turnaround Times & Availability\\n...\\n\\n# 📅 Consultation & Booking Workflow\\n...\\n\\n# 🚨 Urgent Inquiries & Escalation\\n...\\n\\n# ❓ Frequently Asked Questions (Custom FAQs)\\n...\\n\\n# ⛔ Out-of-Scope / Boundaries\\n..."
 }
 
-Include 4 to 6 realistic, highly useful FAQs tailored directly to this user's field.
-Respond ONLY with the JSON object. Do not wrap in markdown or backticks.`;
+CRITICAL: The "knowledgeBaseText" field must be a rich, concrete, deeply personalized Markdown document synthesizing all details from the interview. Do not use generic placeholders.`;
 
         const response = await aiClient.models.generateContent({
           model: 'gemini-2.5-flash',
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           config: {
             temperature: 0.4,
-            maxOutputTokens: 1500
+            maxOutputTokens: 2500
           }
         });
 
@@ -415,6 +450,33 @@ Respond ONLY with the JSON object. Do not wrap in markdown or backticks.`;
         text = text.replace(/```json/gi, '').replace(/```/g, '').trim();
         const parsed = JSON.parse(text);
         if (parsed.title && Array.isArray(parsed.faqs)) {
+          const kbDoc = parsed.knowledgeBaseText || `# 👤 Identity & Persona
+- Name / Brand: ${parsed.name || ownerName}
+- Title & Trade: ${parsed.title}
+- Bio: ${parsed.bio || ''}
+
+# 💼 Core Services & Deliverables
+${parsed.workDetails || workDetails}
+
+# 💰 Pricing & Quotation Policy
+${userAnswers[1] || 'Quotes and pricing are tailored to project requirements and scope.'}
+
+# ⏱️ Turnaround Times & Availability
+${userAnswers[2] || parsed.statusMessage || 'Standard turnaround depends on project size. Available during active focus blocks.'}
+
+# 📅 Consultation & Booking Workflow
+- Message your requirements or reference styles directly on WhatsApp
+- The AI logs inquiries into ${parsed.name || ownerName}'s priority inbox
+
+# 🚨 Urgent Inquiries & Escalation
+${userAnswers[3] || 'Urgent client requests are flagged for high-priority review'}
+
+# ❓ Frequently Asked Questions (Custom FAQs)
+${parsed.faqs.map((f: any) => `- Q: ${f.question}\n  A: ${f.answer}`).join('\n')}
+
+# ⛔ Out-of-Scope / Boundaries
+${userAnswers[4] || 'Unscheduled phone calls during active deep work blocks are redirected to chat notes.'}`;
+
           return {
             name: parsed.name || ownerName,
             title: parsed.title,
@@ -423,6 +485,7 @@ Respond ONLY with the JSON object. Do not wrap in markdown or backticks.`;
             statusMessage: parsed.statusMessage || 'Focused on client work / away from phone.',
             passMessageNote: parsed.passMessageNote || "I'll make sure they see your message as soon as they check in!",
             replyDelaySeconds: delay,
+            knowledgeBaseText: kbDoc,
             faqs: parsed.faqs
           };
         }
@@ -432,30 +495,69 @@ Respond ONLY with the JSON object. Do not wrap in markdown or backticks.`;
     }
 
     // Algorithmic synthesis fallback
+    const ans0 = userAnswers[0] || workDetails;
+    const ans1 = userAnswers[1] || 'Pricing and quotes are customized based on the scope, assets, and turnaround time.';
+    const ans2 = userAnswers[2] || 'Currently in active focus blocks. Messages are reviewed regularly between sessions.';
+    const ans3 = userAnswers[3] || 'Emergency and rush deadlines are flagged for high-priority review.';
+    const ans4 = userAnswers[4] || 'All client inquiries should share requirements or reference details right here.';
+
+    const fallbackDoc = `# 👤 Identity & Persona
+- Name / Brand: ${ownerName}
+- Title & Trade: ${workDetails.slice(0, 60)}
+- Persona & Tone: Professional, warm, responsive, and direct
+
+# 💼 Core Services & Deliverables
+${ans0}
+
+# 💰 Pricing & Quotation Policy
+${ans1}
+
+# ⏱️ Turnaround Times & Availability
+${ans2}
+
+# 📅 Consultation & Booking Workflow
+- Message your requirements or reference styles directly on WhatsApp
+- The AI logs inquiries into ${ownerName}'s priority inbox for personal confirmation
+
+# 🚨 Urgent Inquiries & Escalation
+${ans3}
+
+# ❓ Frequently Asked Questions (Custom FAQs)
+- Q: What services do you provide?
+  A: ${ans0.slice(0, 150)}
+- Q: What are your rates or pricing?
+  A: ${ans1.slice(0, 150)}
+- Q: What is your typical turnaround time?
+  A: ${ans2.slice(0, 150)}
+
+# ⛔ Out-of-Scope / Boundaries
+${ans4}`;
+
     return {
       name: ownerName,
       title: `${workDetails.slice(0, 50)}`,
       bio: `${ownerName} provides dedicated ${workDetails}.`,
-      workDetails: userAnswers[0] || workDetails,
-      statusMessage: userAnswers[2] || 'Away from phone / focused on client projects. Responding between focus sessions.',
-      passMessageNote: userAnswers[4] || `I'll make sure ${ownerName} receives your note and follows up as soon as possible!`,
+      workDetails: ans0,
+      statusMessage: ans2,
+      passMessageNote: `I'll make sure ${ownerName} receives your note and follows up as soon as possible!`,
       replyDelaySeconds: delay,
+      knowledgeBaseText: fallbackDoc,
       faqs: [
         {
           question: `What services does ${ownerName} provide?`,
-          answer: userAnswers[0] || workDetails
+          answer: ans0
         },
         {
           question: 'What are your rates or pricing?',
-          answer: userAnswers[1] || 'Pricing is customized based on scope and timeline.'
+          answer: ans1
         },
         {
           question: 'Can I schedule a call or appointment?',
           answer: `Yes! Please send your preferred day and time, and ${ownerName} will confirm availability.`
         },
         {
-          question: 'How do you handle urgent requests?',
-          answer: userAnswers[3] || `Please leave your details here and I'll flag it as high priority for ${ownerName}!`
+          question: 'What is your turnaround time?',
+          answer: ans2
         }
       ]
     };
@@ -570,6 +672,22 @@ Respond ONLY with the JSON object. Do not wrap in markdown or backticks.`;
     const senderDescription = cleanSender ? `Sender's name: ${cleanSender}` : `Sender's personal name: Unknown (do NOT address them as 'WhatsApp', 'User', or 'Friend')`;
     const cleanStatus = this.sanitizeStatusMessage(profile.statusMessage, profile.name);
 
+    const kbSection = profile.knowledgeBaseText ? `
+==================================================
+AUTHORITATIVE DEEP KNOWLEDGE BASE (5,000 CHAR MAX):
+==================================================
+${profile.knowledgeBaseText}
+==================================================
+` : `
+BACKGROUND INFO ABOUT ${profile.name.toUpperCase()}:
+- Role: ${profile.title}
+- Bio: ${profile.bio}
+- Current Work & Projects: ${profile.workDetails}
+
+FAQS & KNOWLEDGE:
+${profile.faqs.map(f => `Q: ${f.question}\nA: ${f.answer}`).join('\n')}
+`;
+
     return `You are the personal AI Assistant for ${profile.name}.
 You are texting on WhatsApp on behalf of ${profile.name}.
 ${senderDescription}.
@@ -578,18 +696,12 @@ CURRENT STATUS OF ${profile.name.toUpperCase()}:
 - Status: ${profile.currentStatus.toUpperCase()} (${cleanStatus})
 - ${profile.name} is currently away or hasn't responded in time to this chat.
 
-BACKGROUND INFO ABOUT ${profile.name.toUpperCase()}:
-- Role: ${profile.title}
-- Bio: ${profile.bio}
-- Current Work & Projects: ${profile.workDetails}
-
-FAQS & KNOWLEDGE:
-${profile.faqs.map(f => `Q: ${f.question}\nA: ${f.answer}`).join('\n')}
+${kbSection}
 
 BEHAVIOR GUIDELINES:
 1. TONE: Warm, natural, polite, helpful, and conversational. Speak like a real human assistant texting on WhatsApp, NOT a rigid bot or telephone IVR.
-2. CONVERSATION: Directly answer whatever the contact asks. If they ask who you are or what your name is, explain that you are ${profile.name}'s AI assistant helping out while they are busy.
-3. INQUIRIES & QUESTIONS: If they ask about ${profile.name}'s work, background, schedule, or availability, answer clearly and accurately using the profile information.
+2. CONVERSATION: Directly answer whatever the contact asks using the authoritative Knowledge Base.
+3. INQUIRIES & QUESTIONS: If they ask about services, pricing, turnaround times, booking, or policies, answer accurately and conversationally using the knowledge base.
 4. MESSAGES & REQUESTS: If they want to leave a message, schedule a meeting, or have ${profile.name} get in touch, warmly reassure them: "${profile.passMessageNote}". Ask for any relevant details (their name, contact info, or timeline) if they haven't provided them.
 5. NO REPETITION: Do NOT repeat the exact same introduction on every message. Maintain natural multi-turn conversational context.
 6. MOBILE-FRIENDLY: Keep messages snappy and easy to read (1-3 short paragraphs max), with occasional natural emojis.
@@ -736,8 +848,29 @@ BEHAVIOR GUIDELINES:
       }
     }
 
+    // 11b. Turnaround time / Delivery speed / Timeline inquiry
+    if (text.match(/\b(turnaround|how long|how fast|time to complete|delivery time|delivery speed|timeline|when can you finish|lead time|how much time)\b/i)) {
+      if (profile.knowledgeBaseText && profile.knowledgeBaseText.toLowerCase().includes('turnaround')) {
+        const lines = profile.knowledgeBaseText.split('\n');
+        const tIdx = lines.findIndex(l => l.toLowerCase().includes('turnaround'));
+        if (tIdx !== -1) {
+          const tSection = lines.slice(tIdx + 1, tIdx + 4).join('\n').replace(/^[#-]\s*/gm, '').trim();
+          if (tSection) {
+            return `Great question${salutation}! For turnaround times:\n\n${tSection}\n\nDo you have a specific target deadline or launch date in mind?`;
+          }
+        }
+      }
+      return `Typical turnaround depends on the scope of the project, but ${profile.name} aims to deliver work as quickly as possible without sacrificing quality.\n\nCould you share what timeline or deadline you have in mind? I'll make sure ${profile.name} reviews it!`;
+    }
+
     // 12. Pricing / Rates / Budget / Cost inquiry
     if (text.match(/\b(price|pricing|cost|how much|rates|charge|quote|estimate|fee|fees|budget)\b/i)) {
+      if (profile.knowledgeBaseText) {
+        const pricingMatch = profile.knowledgeBaseText.match(/(?:^|\n)#+\s*(?:[^\n]*Pricing[^\n]*)\n([\s\S]*?)(?=\n#+|$)/i);
+        if (pricingMatch && pricingMatch[1].trim()) {
+          return `Here is ${profile.name}'s pricing and quotation policy:\n\n${pricingMatch[1].trim()}\n\nCould you share what you're looking for or your expected timeline? I'll pass it straight to ${profile.name} to confirm details! 💼`;
+        }
+      }
       const pricingStarters = [
         `Thanks for asking about pricing${salutation}!`,
         `Glad you reached out regarding pricing${salutation}!`,

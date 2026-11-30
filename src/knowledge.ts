@@ -35,6 +35,38 @@ const DEFAULT_PROFILE: UserProfile = {
   ],
   geminiApiKey: process.env.GEMINI_API_KEY || '',
   plan: 'free',
+  knowledgeBaseText: `# 👤 Identity & Persona
+- Name / Brand: Executive Partner
+- Role: Founder & Professional (PairDesk)
+- Persona & Tone: Professional, warm, and responsive
+
+# 💼 Core Services & Focus
+- Intelligent AI agents, customer success pipelines, and automated business workflows
+- Custom tech solutions and product development
+
+# 💰 Pricing & Quotation Policies
+- Estimates are customized based on project scope, deliverables, and timeline
+- Send project requirements here for an accurate estimate
+
+# ⏱️ Turnaround Times & Availability
+- Status: In deep work / focused building
+- Turnaround: Active messages reviewed regularly between focus sessions
+
+# 📅 Consultation & Booking Workflow
+- Send preferred day and time window for calls/meetings
+- Notes are flagged directly in priority inbox
+
+# 🚨 Urgent Inquiries & Escalation
+- Urgent requests are flagged for high-priority review
+
+# ❓ Frequently Asked Questions
+- Q: Where is the owner?
+  A: Currently focused on deep work, but I am logging all inquiries.
+- Q: Can I leave a message?
+  A: Yes! Send your note or proposal and I will pass it directly to them.
+
+# ⛔ Out-of-Scope / Boundaries
+- Does not take unbooked calls during focus blocks`,
   autoReplyEnabled: true,
   notifyOnRelay: true
 };
